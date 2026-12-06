@@ -157,11 +157,12 @@ describe('OwingAthletesTable', () => {
   const rows = () =>
     Array.from(fixture.nativeElement.querySelectorAll('tr[data-testid="owing-row"]')) as HTMLElement[];
   const cells = (row: Element) => Array.from(row.querySelectorAll('td')).map(text);
-  // Στις στήλες με φίλτρο ο τίτλος είναι το label του πεδίου.
-  const headers = () =>
-    Array.from(fixture.nativeElement.querySelectorAll('th')).map((th) =>
-      text((th as Element).querySelector('mat-label') ?? (th as Element)),
-    );
+  // Πρώτη γραμμή κεφαλίδας: τα ονόματα των στηλών. Δεύτερη: τα φίλτρα (αλλαγή 2026-12-07).
+  const headerRows = () =>
+    Array.from(fixture.nativeElement.querySelectorAll('thead tr')) as HTMLElement[];
+  const headers = () => Array.from(headerRows()[0].querySelectorAll('th')).map(text);
+  const filterRow = () =>
+    fixture.nativeElement.querySelector('tr[data-testid="filter-row"]') as HTMLElement | null;
   const paginator = () =>
     fixture.debugElement.query(By.directive(MatPaginator)).componentInstance as MatPaginator;
 
@@ -276,12 +277,49 @@ describe('OwingAthletesTable', () => {
 
     afterEach(() => vi.useRealTimers());
 
-    it('has a filter in every column header except Actions', async () => {
+    // SPEC-organization-dashboard.md, «Filter row (change 2026-12-07)».
+    it('sit in a second header row, under the column names, with an empty cell for Actions', async () => {
       await render(of(pageOf([MARIA])));
 
-      const ths = Array.from(fixture.nativeElement.querySelectorAll('th')) as Element[];
-      const withField = ths.map((th) => th.querySelector('mat-form-field') !== null);
-      expect(withField).toEqual([true, true, true, true, true, false]);
+      expect(headerRows().length).toBe(2);
+      expect(headerRows()[1]).toBe(filterRow());
+      const filters = Array.from(filterRow()!.querySelectorAll('th')).map(
+        (th) => th.querySelector('[data-testid^="filter-"]')?.getAttribute('data-testid') ?? null,
+      );
+      expect(filters).toEqual([
+        'filter-name',
+        'filter-sport',
+        'filter-unpaid-months',
+        'filter-phone',
+        'filter-status',
+        null,
+      ]);
+      expect(text(filterRow()!.querySelectorAll('th')[5])).toBe('');
+      // Χωρίς mat-form-field, label ή placeholder· ο τίτλος της στήλης φαίνεται από πάνω.
+      expect(fixture.nativeElement.querySelector('thead mat-form-field, thead mat-label')).toBeNull();
+      for (const input of Array.from(filterRow()!.querySelectorAll('input'))) {
+        expect(input.getAttribute('placeholder')).toBeNull();
+      }
+    });
+
+    it('each filter is named after its column', async () => {
+      await render(of(pageOf([MARIA])));
+
+      const labels = Array.from(filterRow()!.querySelectorAll('[data-testid^="filter-"]')).map((el) =>
+        el.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(['Name', 'Sport(s)', 'Unpaid months', 'Phone', 'Status']);
+    });
+
+    it.each([
+      ['loading', () => NEVER, false],
+      ['nobody owes', () => of(pageOf([])), true],
+      ['loading fails', () => throwError(() => new Error('boom')), true],
+    ] as const)('stay visible while %s', async (_case, page$, waitForData) => {
+      await render(page$(), waitForData);
+
+      expect(filterRow()).not.toBeNull();
+      expect(filterRow()!.querySelectorAll('[data-testid^="filter-"]').length).toBe(5);
     });
 
     it.each([

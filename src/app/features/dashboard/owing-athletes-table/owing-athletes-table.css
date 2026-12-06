@@ -1,0 +1,38 @@
+/* Γραμμή φίλτρων κάτω από τα ονόματα των στηλών
+   (SPEC-organization-dashboard.md, «Filter row (change 2026-12-07)», επιλογές 12–14). */
+
+/* Η γραμμή ανάμεσα σε τίτλους και φίλτρα φεύγει· μένει μόνο αυτή κάτω από τα φίλτρα. */
+.title-row th {
+  border-bottom-width: 0;
+}
+
+.filter-row {
+  height: auto;
+}
+
+.filter-row th {
+  padding-bottom: 8px;
+  /* Ίδιο χρώμα με τις γραμμές των rows, πιο παχιά (επιλογή 14). */
+  border-bottom: 2px solid var(--mat-table-row-item-outline-color, var(--mat-sys-outline));
+}
+
+/* Ίδια εμφάνιση για τα text inputs και τα mat-select. */
+.filter-control {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px; /* επιλογή 12 */
+  padding: 0 8px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  outline: none;
+}
+
+.filter-control:focus,
+.filter-control[aria-expanded='true'] {
+  border-color: var(--mat-sys-primary);
+}

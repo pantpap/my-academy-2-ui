@@ -1,37 +1,17 @@
 <!-- contain-inline-size + table-fixed: ο πίνακας παίρνει το πλάτος της σελίδας και
-     τα φίλτρα στενεύουν με τις στήλες. Αλλιώς το εσωτερικό πλάτος 180px κάθε
-     mat-form-field φαρδαίνει τον πίνακα και, μέσω του flex layout, όλη τη σελίδα. -->
+     τα φίλτρα στενεύουν με τις στήλες. Αλλιώς τα πεδία των φίλτρων μπορούν να
+     φαρδύνουν τον πίνακα και, μέσω του flex layout, όλη τη σελίδα. -->
 <div class="contain-inline-size" *transloco="let translate">
   <table mat-table [dataSource]="rows()" class="mat-elevation-z8 w-full! table-fixed!">
+    <!-- Πρώτη γραμμή κεφαλίδας: μόνο τα ονόματα των στηλών. Τα φίλτρα είναι σε δική
+         τους γραμμή από κάτω (SPEC-organization-dashboard.md, «Filter row»). -->
     <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef class="pt-3!">
-        <mat-form-field subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ translate('table.name') }}</mat-label>
-          <input
-            matInput
-            type="text"
-            data-testid="filter-name"
-            [value]="textFilters().name"
-            (input)="onTextFilter('name', $event)"
-          />
-        </mat-form-field>
-      </th>
+      <th mat-header-cell *matHeaderCellDef>{{ translate('table.name') }}</th>
       <td mat-cell *matCellDef="let athlete">{{ athlete.firstName }} {{ athlete.lastName }}</td>
     </ng-container>
 
     <ng-container matColumnDef="sports">
-      <th mat-header-cell *matHeaderCellDef class="pt-3!">
-        <mat-form-field subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ translate('dashboard.columns.sports') }}</mat-label>
-          <input
-            matInput
-            type="text"
-            data-testid="filter-sport"
-            [value]="textFilters().sport"
-            (input)="onTextFilter('sport', $event)"
-          />
-        </mat-form-field>
-      </th>
+      <th mat-header-cell *matHeaderCellDef>{{ translate('dashboard.columns.sports') }}</th>
       <td mat-cell *matCellDef="let athlete">
         @for (sport of athlete.owedSports; track sport.id) {
           {{ sport.name }}{{ $last ? '' : ', ' }}
@@ -40,55 +20,19 @@
     </ng-container>
 
     <ng-container matColumnDef="unpaidMonths">
-      <th mat-header-cell *matHeaderCellDef class="w-48 pt-3!">
-        <mat-form-field subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ translate('dashboard.columns.unpaidMonths') }}</mat-label>
-          <mat-select
-            data-testid="filter-unpaid-months"
-            [value]="unpaidMonthsFilter()"
-            (selectionChange)="unpaidMonthsFilter.set($event.value)"
-          >
-            <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
-            @for (count of unpaidMonthsOptions(); track count) {
-              <mat-option [value]="count">{{ count }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+      <th mat-header-cell *matHeaderCellDef class="w-48">
+        {{ translate('dashboard.columns.unpaidMonths') }}
       </th>
       <td mat-cell *matCellDef="let athlete">{{ athlete.unpaidMonths }}</td>
     </ng-container>
 
     <ng-container matColumnDef="phone">
-      <th mat-header-cell *matHeaderCellDef class="w-44 pt-3!">
-        <mat-form-field subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ translate('dashboard.columns.phone') }}</mat-label>
-          <input
-            matInput
-            type="text"
-            data-testid="filter-phone"
-            [value]="textFilters().phone"
-            (input)="onTextFilter('phone', $event)"
-          />
-        </mat-form-field>
-      </th>
+      <th mat-header-cell *matHeaderCellDef class="w-44">{{ translate('dashboard.columns.phone') }}</th>
       <td mat-cell *matCellDef="let athlete">{{ athlete.phone ?? '' }}</td>
     </ng-container>
 
     <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef class="w-36 pt-3!">
-        <mat-form-field subscriptSizing="dynamic" class="w-full">
-          <mat-label>{{ translate('dashboard.columns.status') }}</mat-label>
-          <mat-select
-            data-testid="filter-status"
-            [value]="statusFilter()"
-            (selectionChange)="statusFilter.set($event.value)"
-          >
-            <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
-            <mat-option value="active">{{ translate('dashboard.active') }}</mat-option>
-            <mat-option value="inactive">{{ translate('dashboard.inactive') }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-      </th>
+      <th mat-header-cell *matHeaderCellDef class="w-36">{{ translate('dashboard.columns.status') }}</th>
       <td mat-cell *matCellDef="let athlete">
         @if (athlete.active) {
           <mat-icon
@@ -135,7 +79,86 @@
       </td>
     </ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <!-- Δεύτερη γραμμή κεφαλίδας: τα φίλτρα. Χωρίς label ή placeholder· το
+         aria-label είναι το όνομα της στήλης. -->
+    <ng-container matColumnDef="name-filter">
+      <th mat-header-cell *matHeaderCellDef>
+        <input
+          type="text"
+          class="filter-control"
+          data-testid="filter-name"
+          [attr.aria-label]="translate('table.name')"
+          [value]="textFilters().name"
+          (input)="onTextFilter('name', $event)"
+        />
+      </th>
+    </ng-container>
+
+    <ng-container matColumnDef="sports-filter">
+      <th mat-header-cell *matHeaderCellDef>
+        <input
+          type="text"
+          class="filter-control"
+          data-testid="filter-sport"
+          [attr.aria-label]="translate('dashboard.columns.sports')"
+          [value]="textFilters().sport"
+          (input)="onTextFilter('sport', $event)"
+        />
+      </th>
+    </ng-container>
+
+    <ng-container matColumnDef="unpaidMonths-filter">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-select
+          class="filter-control"
+          data-testid="filter-unpaid-months"
+          [aria-label]="translate('dashboard.columns.unpaidMonths')"
+          [value]="unpaidMonthsFilter()"
+          (selectionChange)="unpaidMonthsFilter.set($event.value)"
+        >
+          <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
+          @for (count of unpaidMonthsOptions(); track count) {
+            <mat-option [value]="count">{{ count }}</mat-option>
+          }
+        </mat-select>
+      </th>
+    </ng-container>
+
+    <ng-container matColumnDef="phone-filter">
+      <th mat-header-cell *matHeaderCellDef>
+        <input
+          type="text"
+          class="filter-control"
+          data-testid="filter-phone"
+          [attr.aria-label]="translate('dashboard.columns.phone')"
+          [value]="textFilters().phone"
+          (input)="onTextFilter('phone', $event)"
+        />
+      </th>
+    </ng-container>
+
+    <ng-container matColumnDef="status-filter">
+      <th mat-header-cell *matHeaderCellDef>
+        <mat-select
+          class="filter-control"
+          data-testid="filter-status"
+          [aria-label]="translate('dashboard.columns.status')"
+          [value]="statusFilter()"
+          (selectionChange)="statusFilter.set($event.value)"
+        >
+          <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
+          <mat-option value="active">{{ translate('dashboard.active') }}</mat-option>
+          <mat-option value="inactive">{{ translate('dashboard.inactive') }}</mat-option>
+        </mat-select>
+      </th>
+    </ng-container>
+
+    <ng-container matColumnDef="actions-filter">
+      <th mat-header-cell *matHeaderCellDef></th>
+    </ng-container>
+
+    <tr mat-header-row class="title-row" *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-header-row class="filter-row" data-testid="filter-row" *matHeaderRowDef="filterColumns"></tr>
     <tr mat-row data-testid="owing-row" *matRowDef="let row; columns: displayedColumns"></tr>
 
     <tr class="mat-mdc-row" *matNoDataRow>
