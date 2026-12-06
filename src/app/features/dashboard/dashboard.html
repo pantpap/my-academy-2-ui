@@ -1,1 +1,46 @@
-<p>dashboard works!</p>
+@if (isAdmin) {
+  <p>dashboard works!</p>
+} @else {
+  <div class="flex flex-col gap-6" *transloco="let translate">
+    <div class="grid grid-cols-2 gap-4">
+      <mat-card data-testid="total-card">
+        <mat-card-content class="flex flex-col gap-2">
+          <h2 class="mat-title-medium">{{ translate('dashboard.totalAthletes') }}</h2>
+          @if (summaryResource.isLoading()) {
+            <app-skeleton width="5rem" height="2.75rem" />
+            <app-skeleton width="10rem" />
+          } @else if (summaryResource.hasValue()) {
+            <p class="mat-display-small" data-testid="total-value">
+              {{ summaryResource.value().totalAthletes }}
+            </p>
+            <p class="mat-body-medium text-(--mat-sys-on-surface-variant)">
+              {{
+                translate('dashboard.activeInactive', {
+                  active: summaryResource.value().activeAthletes,
+                  inactive: summaryResource.value().inactiveAthletes,
+                })
+              }}
+            </p>
+          } @else {
+            <p class="mat-display-small" data-testid="total-value">—</p>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card data-testid="owing-card">
+        <mat-card-content class="flex flex-col gap-2">
+          <h2 class="mat-title-medium">{{ translate('dashboard.owingAthletes') }}</h2>
+          @if (summaryResource.isLoading()) {
+            <app-skeleton width="5rem" height="2.75rem" />
+          } @else if (summaryResource.hasValue()) {
+            <p class="mat-display-small" data-testid="owing-value">
+              {{ summaryResource.value().owingAthletes }}
+            </p>
+          } @else {
+            <p class="mat-display-small" data-testid="owing-value">—</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+}

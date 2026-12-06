@@ -209,5 +209,10 @@
     "paymentSavedWithOverlap": "Payment saved. It overlaps another payment of the organization within a year.",
     "paymentsTitle": "Subscription payments: {{name}}",
     "expiresAt": "Period ends"
+  },
+  "dashboard": {
+    "totalAthletes": "Total athletes",
+    "activeInactive": "{{active}} active · {{inactive}} inactive",
+    "owingAthletes": "Athletes who owe"
   }
 }

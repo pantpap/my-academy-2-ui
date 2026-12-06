@@ -209,5 +209,10 @@
     "paymentSavedWithOverlap": "Η πληρωμή καταχωρήθηκε. Επικαλύπτεται με άλλη πληρωμή του οργανισμού μέσα στο ίδιο έτος.",
     "paymentsTitle": "Πληρωμές συνδρομής: {{name}}",
     "expiresAt": "Λήξη περιόδου"
+  },
+  "dashboard": {
+    "totalAthletes": "Σύνολο αθλητών",
+    "activeInactive": "{{active}} ενεργοί · {{inactive}} ανενεργοί",
+    "owingAthletes": "Αθλητές που οφείλουν"
   }
 }
