@@ -15,6 +15,7 @@ const en = {
   common: { cancel: 'Cancel', save: 'Save' },
   payments: {
     recordTitle: 'Record payment for {{name}}',
+    yearLabel: 'Season',
     monthsLabel: 'Months',
     sportsLabel: 'Sports',
     sportsRequired: 'Select at least one sport',
@@ -49,6 +50,7 @@ function baseData(overrides: Partial<PaymentFormDialogData> = {}): PaymentFormDi
   return {
     athleteId: 1,
     athleteName: 'Kostas Georgiou',
+    seasonStartYear: 2026,
     initialMonth: 9,
     initialYear: 2026,
     months: seasonMonths(),
@@ -111,6 +113,55 @@ describe('PaymentFormDialog', () => {
   it('pre-selects the initially clicked month', async () => {
     const fixture = await createFixture(baseData({ initialMonth: 11, initialYear: 2026 }));
     expect(fixture.componentInstance['selectedMonths']()).toEqual([11]);
+  });
+
+  // SPEC-organization-dashboard.md, επιλογή 8 και T8.
+  describe('season and initial month', () => {
+    it('shows the season under the title', async () => {
+      const fixture = await createFixture(baseData({ seasonStartYear: 2025 }));
+
+      const line: HTMLElement = fixture.nativeElement.querySelector('[data-testid="season-line"]');
+      expect(line.textContent!.trim()).toBe('Season 2025-26');
+      const title: HTMLElement = fixture.nativeElement.querySelector('[mat-dialog-title]');
+      const grid: HTMLElement = fixture.nativeElement.querySelector('.grid.grid-cols-2');
+      expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(line.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('without an initial month, ticks only the months already paid', async () => {
+      const fixture = await createFixture(
+        baseData({
+          initialMonth: undefined,
+          initialYear: undefined,
+          months: seasonMonths({ 9: { status: 'paid' }, 10: { status: 'paid' } }),
+        }),
+      );
+
+      expect(fixture.componentInstance['selectedMonths']()).toEqual([9, 10]);
+      expect(fixture.componentInstance['monthsToSubmit']()).toEqual([]);
+      expect(fixture.componentInstance['saveDisabled']()).toBe(true);
+    });
+
+    it('without an initial month or paid months, ticks nothing', async () => {
+      const fixture = await createFixture(
+        baseData({ initialMonth: undefined, initialYear: undefined }),
+      );
+
+      expect(fixture.componentInstance['selectedMonths']()).toEqual([]);
+    });
+
+    it('with an initial month, ticks it together with the paid months, as before', async () => {
+      const fixture = await createFixture(
+        baseData({
+          initialMonth: 12,
+          initialYear: 2026,
+          months: seasonMonths({ 9: { status: 'paid' } }),
+        }),
+      );
+
+      expect(fixture.componentInstance['selectedMonths']()).toEqual([9, 12]);
+      expect(fixture.componentInstance['monthsToSubmit']()).toEqual([{ month: 12, year: 2026 }]);
+    });
   });
 
   it('locks already-fully-paid months as selected and non-submittable', async () => {

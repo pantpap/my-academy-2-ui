@@ -21,12 +21,17 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RosterSeasonMonth, RosterSeasonSport, CellStatus } from '../../../common/interfaces/payment';
 import { Payments as PaymentsService } from '../../../shared/services/payment/payment';
 import { LanguageService } from '../../../core/services/language/language.service';
+import { seasonLabel } from '../payments-container/season';
 
 export interface PaymentFormDialogData {
   athleteId: number;
   athleteName: string;
-  initialMonth: number;
-  initialYear: number;
+  // Η σεζόν των months, για τη γραμμή κάτω από τον τίτλο (SPEC-organization-dashboard.md, επιλογή 8).
+  seasonStartYear: number;
+  // Ο μήνας που πατήθηκε στη σελίδα Πληρωμές. Χωρίς αυτόν (dashboard) δεν
+  // τσεκάρεται κανένας μήνας πέρα από τους ήδη πληρωμένους.
+  initialMonth?: number;
+  initialYear?: number;
   months: RosterSeasonMonth[];
 }
 
@@ -94,6 +99,7 @@ export class PaymentFormDialog {
   private readonly dialogRef = inject(MatDialogRef<PaymentFormDialog, PaymentFormDialogResult>);
 
   protected readonly athleteName = this.data.athleteName;
+  protected readonly seasonLabel = seasonLabel(this.data.seasonStartYear);
 
   protected readonly monthToggles = signal<MonthToggle[]>(this.buildMonthToggles());
 

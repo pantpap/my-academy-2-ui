@@ -7,3 +7,12 @@
 .dialog-close-button {
   margin-right: 32px;
 }
+
+// Γραμμή κάτω από τον τίτλο, π.χ. «Σεζόν 2025-26». Το mat-dialog-content μένει
+// display: block (το flex/gap της κλάσης δεν εφαρμόζεται), οπότε η απόσταση από
+// τα πεδία είναι margin· αρκετή ώστε να μην ακουμπά το label του πρώτου πεδίου.
+.season-line {
+  margin-bottom: 20px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

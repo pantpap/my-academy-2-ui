@@ -99,6 +99,7 @@ export class PaymentsContainer {
       data: {
         athleteId: athlete.athleteId,
         athleteName: `${athlete.firstName} ${athlete.lastName}`,
+        seasonStartYear: this.selectedSeasonStartYear(),
         initialMonth: month.month,
         initialYear: month.year,
         months: athlete.months,

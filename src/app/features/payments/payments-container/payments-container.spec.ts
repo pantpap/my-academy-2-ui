@@ -250,10 +250,25 @@ describe('PaymentsContainer', () => {
           data: expect.objectContaining({
             athleteId: 1,
             athleteName: 'A B',
+            seasonStartYear: currentSeasonStartYear,
             initialMonth: 11,
             initialYear: 2026,
             months: roster[0].months,
           }),
+        }),
+      );
+    });
+
+    it('passes the selected season to the record dialog', async () => {
+      await createFixture();
+      component.onSeasonChange(currentSeasonStartYear - 1);
+
+      component['onCellActivated']({ athlete: roster[0], month: unpaidMonth });
+
+      expect(dialogOpenSpy).toHaveBeenCalledWith(
+        PaymentFormDialog,
+        expect.objectContaining({
+          data: expect.objectContaining({ seasonStartYear: currentSeasonStartYear - 1 }),
         }),
       );
     });
