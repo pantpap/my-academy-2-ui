@@ -223,6 +223,7 @@
     "active": "Ενεργός",
     "inactive": "Ανενεργός",
     "openAthlete": "Άνοιγμα αθλητή",
-    "filterAll": "Όλα"
+    "filterAll": "Όλα",
+    "recordPayment": "Καταχώρηση πληρωμής"
   }
 }

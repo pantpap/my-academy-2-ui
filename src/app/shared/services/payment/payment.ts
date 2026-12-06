@@ -77,11 +77,13 @@ export class Payments {
     });
   }
 
-  getRosterSeason(startYear: number, searchTerm: string) {
+  // athleteId: μόνο αυτός ο αθλητής (dashboard, SPEC-organization-dashboard.md).
+  getRosterSeason(startYear: number, searchTerm: string, athleteId?: number) {
     return this.httpService.get<RosterSeasonEntry[]>(`${PAYMENTS_API}/roster-season`, {
       organizationId: this.organizationId(),
       startYear,
       searchTerm,
+      ...(athleteId !== undefined && { athleteId }),
     });
   }
 

@@ -223,6 +223,7 @@
     "active": "Active",
     "inactive": "Inactive",
     "openAthlete": "Open athlete",
-    "filterAll": "All"
+    "filterAll": "All",
+    "recordPayment": "Record payment"
   }
 }

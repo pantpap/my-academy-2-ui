@@ -5,11 +5,18 @@ import { MatPaginator } from '@angular/material/paginator';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { MatDialog } from '@angular/material/dialog';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { OwingAthletesTable } from './owing-athletes-table';
 import { DashboardApi } from '../../../shared/services/dashboard/dashboard';
 import { NotificationService } from '../../../core/services/notification/notification.service';
 import { OwingAthlete, OwingAthletesPage } from '../../../common/interfaces/dashboard';
+import { Payments } from '../../../shared/services/payment/payment';
+import { RosterSeasonEntry } from '../../../common/interfaces/payment';
+import {
+  PaymentFormDialog,
+  PaymentFormDialogResult,
+} from '../../payments/payment-form-dialog/payment-form-dialog';
 
 const en = {
   common: { error: 'Something went wrong', noData: 'No data available' },
@@ -24,6 +31,7 @@ const en = {
     active: 'Active',
     inactive: 'Inactive',
     filterAll: 'All',
+    recordPayment: 'Record payment',
     openAthlete: 'Open athlete',
   },
 };
@@ -67,11 +75,38 @@ function pageOf(data: OwingAthlete[], itemCount = data.length): OwingAthletesPag
   };
 }
 
+const MARIA_SEASON: RosterSeasonEntry = {
+  athleteId: 12,
+  firstName: 'Maria',
+  lastName: 'Alexiou',
+  active: true,
+  months: [
+    {
+      month: 9,
+      year: 2025,
+      status: 'unpaid',
+      owedSports: [{ id: 1, name: 'Basketball' }],
+      unpaidSports: [{ id: 1, name: 'Basketball' }],
+      entries: [],
+    },
+  ],
+};
+
 // SPEC-organization-dashboard.md, T5.
 describe('OwingAthletesTable', () => {
   let fixture: ComponentFixture<OwingAthletesTable>;
   let getOwingAthletes: ReturnType<typeof vi.fn>;
   let notification: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  // T9: φόρτωση των μηνών του αθλητή και το dialog πληρωμής.
+  let getRosterSeason: ReturnType<typeof vi.fn>;
+  let openDialog: ReturnType<typeof vi.fn>;
+  let rosterSeason$: Observable<RosterSeasonEntry[]>;
+  let dialogResult$: Observable<PaymentFormDialogResult | undefined>;
+
+  beforeEach(() => {
+    rosterSeason$ = of([MARIA_SEASON]);
+    dialogResult$ = of(undefined);
+  });
 
   // waitForData: false για αιτήματα που δεν τελειώνουν ποτέ (NEVER).
   // fakeTimers: το debounce των φίλτρων κειμένου ξεκινά τον πρώτο του timer στη
@@ -87,6 +122,8 @@ describe('OwingAthletesTable', () => {
     }
     getOwingAthletes = vi.fn().mockReturnValue(page$);
     notification = { success: vi.fn(), error: vi.fn() };
+    getRosterSeason = vi.fn(() => rosterSeason$);
+    openDialog = vi.fn(() => ({ afterClosed: () => dialogResult$ }));
     await TestBed.configureTestingModule({
       imports: [
         OwingAthletesTable,
@@ -100,6 +137,8 @@ describe('OwingAthletesTable', () => {
         provideRouter([]),
         { provide: DashboardApi, useValue: { getOwingAthletes } },
         { provide: NotificationService, useValue: notification },
+        { provide: Payments, useValue: { getRosterSeason } },
+        { provide: MatDialog, useValue: { open: openDialog } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(OwingAthletesTable);
@@ -356,6 +395,161 @@ describe('OwingAthletesTable', () => {
 
       expect(lastQuery()).toEqual({ page: 1, take: 20, active: false });
       expect(paginator().pageIndex).toBe(0);
+    });
+  });
+
+  // SPEC-organization-dashboard.md, T9.
+  describe('record payment', () => {
+    const recordButton = (row: Element) =>
+      row.querySelector('button[data-testid="record-payment"]') as HTMLButtonElement;
+    const lastQuery = () => getOwingAthletes.mock.lastCall![0];
+
+    async function clickRecord(row = 0) {
+      recordButton(rows()[row]).click();
+      await fixture.whenStable();
+    }
+
+    it('each row has a record-payment button with the add_card icon', async () => {
+      await render(of(pageOf([MARIA, ELENI])));
+
+      for (const row of rows()) {
+        const button = recordButton(row);
+        expect(button.querySelector('mat-icon')!.getAttribute('fontIcon')).toBe('add_card');
+        expect(button.getAttribute('aria-label')).toBe('Record payment');
+      }
+    });
+
+    it("loads the athlete's months for the payment season and opens the dialog with no month ticked", async () => {
+      await render(of(pageOf([MARIA])));
+
+      await clickRecord();
+
+      expect(getRosterSeason).toHaveBeenCalledWith(2025, '', 12);
+      expect(openDialog).toHaveBeenCalledTimes(1);
+      const [component, config] = openDialog.mock.lastCall!;
+      expect(component).toBe(PaymentFormDialog);
+      expect(config.data).toEqual({
+        athleteId: 12,
+        athleteName: 'Maria Alexiou',
+        seasonStartYear: 2025,
+        months: MARIA_SEASON.months,
+      });
+    });
+
+    it('after a successful payment, reloads the table with the same filters and page, and tells the dashboard', async () => {
+      await render(of(pageOf([MARIA], 42)));
+      paginator().page.emit({ pageIndex: 1, previousPageIndex: 0, pageSize: 10, length: 42 });
+      await fixture.whenStable();
+      const status = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+        MatSelectHarness.with({ selector: '[data-testid="filter-status"]' }),
+      );
+      await status.clickOptions({ text: 'Active' });
+      paginator().page.emit({ pageIndex: 1, previousPageIndex: 0, pageSize: 10, length: 42 });
+      await fixture.whenStable();
+      const callsBefore = getOwingAthletes.mock.calls.length;
+      const recorded: unknown[] = [];
+      fixture.componentInstance.paymentRecorded.subscribe(() => recorded.push(true));
+      dialogResult$ = of({ success: true });
+
+      await clickRecord();
+
+      expect(getOwingAthletes.mock.calls.length).toBe(callsBefore + 1);
+      expect(lastQuery()).toEqual({ page: 2, take: 10, active: true });
+      expect(recorded).toEqual([true]);
+    });
+
+    it.each([
+      ['closed without a result', undefined],
+      ['not successful', { success: false }],
+    ])('reloads nothing when the dialog is %s', async (_, result) => {
+      await render(of(pageOf([MARIA])));
+      const recorded: unknown[] = [];
+      fixture.componentInstance.paymentRecorded.subscribe(() => recorded.push(true));
+      dialogResult$ = of(result);
+
+      await clickRecord();
+
+      expect(getOwingAthletes).toHaveBeenCalledTimes(1);
+      expect(recorded).toEqual([]);
+    });
+
+    it.each([
+      ['the months fail to load', () => throwError(() => new Error('boom'))],
+      ['the athlete is not in the season', () => of([])],
+    ])('shows a toast and opens no dialog when %s', async (_, roster) => {
+      await render(of(pageOf([MARIA])));
+      rosterSeason$ = roster();
+
+      await clickRecord();
+
+      expect(notification.error).toHaveBeenCalledWith('Something went wrong');
+      expect(openDialog).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('after a reload', () => {
+    const lastQuery = () => getOwingAthletes.mock.lastCall![0];
+
+    // Απόφαση του χρήστη (T9): άδεια σελίδα μετά από reload → η νέα τελευταία σελίδα.
+    it('moves to the last page when the current page no longer exists', async () => {
+      await render(of(pageOf([MARIA], 30)));
+      getOwingAthletes.mockImplementation(({ page }: { page: number }) =>
+        of(
+          page === 3
+            ? {
+                data: [],
+                meta: { page: 3, take: 10, itemCount: 20, pageCount: 2, hasPreviousPage: true, hasNextPage: false },
+              }
+            : pageOf([MARIA], 20),
+        ),
+      );
+
+      paginator().page.emit({ pageIndex: 2, previousPageIndex: 0, pageSize: 10, length: 30 });
+      await fixture.whenStable();
+
+      expect(lastQuery()).toEqual({ page: 2, take: 10 });
+    });
+
+    it('stays put when nobody owes any more', async () => {
+      await render(of(pageOf([MARIA], 30)));
+      getOwingAthletes.mockReturnValue(of(pageOf([], 0)));
+
+      paginator().page.emit({ pageIndex: 2, previousPageIndex: 0, pageSize: 10, length: 30 });
+      await fixture.whenStable();
+
+      expect(lastQuery()).toEqual({ page: 3, take: 10 });
+      expect(text(fixture.nativeElement)).toContain('No data available');
+    });
+
+    // Απόφαση του χρήστη (T9): αν η τιμή του φίλτρου φύγει από τις επιλογές → «Όλα».
+    it('sets the unpaid months filter back to All when its value is no longer an option', async () => {
+      await render(of(pageOf([MARIA], 42)));
+      const unpaid = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+        MatSelectHarness.with({ selector: '[data-testid="filter-unpaid-months"]' }),
+      );
+      await unpaid.clickOptions({ text: '3' });
+      expect(lastQuery()).toEqual({ page: 1, take: 10, unpaidMonths: 3 });
+
+      fixture.componentRef.setInput('unpaidMonthsOptions', [1, 2]);
+      await fixture.whenStable();
+
+      expect(lastQuery()).toEqual({ page: 1, take: 10 });
+      expect(await unpaid.getValueText()).toBe('All');
+    });
+
+    it('keeps the unpaid months filter while its value is still an option', async () => {
+      await render(of(pageOf([MARIA], 42)));
+      const unpaid = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+        MatSelectHarness.with({ selector: '[data-testid="filter-unpaid-months"]' }),
+      );
+      await unpaid.clickOptions({ text: '3' });
+      const calls = getOwingAthletes.mock.calls.length;
+
+      fixture.componentRef.setInput('unpaidMonthsOptions', [2, 3]);
+      await fixture.whenStable();
+
+      expect(getOwingAthletes.mock.calls.length).toBe(calls);
+      expect(await unpaid.getValueText()).toBe('3');
     });
   });
 });

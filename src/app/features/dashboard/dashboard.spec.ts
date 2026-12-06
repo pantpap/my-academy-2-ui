@@ -149,6 +149,17 @@ describe('Dashboard', () => {
     expect(table.unpaidMonthsOptions()).toEqual([]);
   });
 
+  it('reloads the summary after a payment is recorded from the table', async () => {
+    await render('organization', of(SUMMARY));
+    const table = fixture.debugElement.query(By.directive(OwingAthletesTable))
+      .componentInstance as OwingAthletesTable;
+
+    table.paymentRecorded.emit();
+    await fixture.whenStable();
+
+    expect(getSummary).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves the admin dashboard unchanged and does not load the summary', async () => {
     await render('admin', of(SUMMARY));
 

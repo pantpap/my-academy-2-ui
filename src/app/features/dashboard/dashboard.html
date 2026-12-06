@@ -43,6 +43,9 @@
       </mat-card>
     </div>
 
-    <app-owing-athletes-table [unpaidMonthsOptions]="unpaidMonthsOptions()" />
+    <app-owing-athletes-table
+      [unpaidMonthsOptions]="unpaidMonthsOptions()"
+      (paymentRecorded)="summaryResource.reload()"
+    />
   </div>
 }

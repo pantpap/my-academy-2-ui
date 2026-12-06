@@ -170,9 +170,21 @@ describe('Payments', () => {
     expect(req.request.params.get('organizationId')).toBe('7');
     expect(req.request.params.get('startYear')).toBe('2026');
     expect(req.request.params.get('searchTerm')).toBe('Jane');
+    expect(req.request.params.has('athleteId')).toBe(false);
 
     req.flush(roster);
     expect(result).toEqual(roster);
+  });
+
+  // SPEC-organization-dashboard.md, T9: οι μήνες ενός αθλητή για το dialog πληρωμής.
+  it('getRosterSeason() sends athleteId when given', () => {
+    service.getRosterSeason(2025, '', 12).subscribe();
+
+    const req = httpMock.expectOne((r) => r.url.endsWith('/payments/roster-season'));
+    expect(req.request.params.get('startYear')).toBe('2025');
+    expect(req.request.params.get('athleteId')).toBe('12');
+    expect(req.request.params.has('searchTerm')).toBe(false);
+    req.flush([]);
   });
 
   it('deleteMonth() issues DELETE /payments/months with athleteId, month, year and organizationId', () => {

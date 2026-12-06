@@ -6,7 +6,9 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
   signal,
+  untracked,
 } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
@@ -31,11 +33,19 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { DashboardApi } from '../../../shared/services/dashboard/dashboard';
 import { NotificationService } from '../../../core/services/notification/notification.service';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { OwingAthlete, OwingAthletesQuery } from '../../../common/interfaces/dashboard';
+import { RosterSeasonMonth } from '../../../common/interfaces/payment';
+import { Payments } from '../../../shared/services/payment/payment';
+import {
+  PaymentFormDialog,
+  PaymentFormDialogData,
+  PaymentFormDialogResult,
+} from '../../payments/payment-form-dialog/payment-form-dialog';
 
 // Ίδιες επιλογές με το @IsIn του GET /dashboard/owing-athletes.
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
@@ -96,6 +106,8 @@ export class OwingAthletesTable {
   private readonly router = inject(Router);
   private readonly notification = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  private readonly payments = inject(Payments);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly skeletonRows = SKELETON_ROWS;
@@ -110,6 +122,9 @@ export class OwingAthletesTable {
 
   // Οι τιμές του φίλτρου «Απλήρωτοι μήνες» (unpaidMonthsOptions της σύνοψης).
   readonly unpaidMonthsOptions = input<number[]>([]);
+
+  // Μετά από επιτυχή πληρωμή, ώστε το dashboard να ξαναφορτώσει τη σύνοψη.
+  readonly paymentRecorded = output<void>();
 
   // Τα φίλτρα εφαρμόζονται σε όλους τους αθλητές που οφείλουν (BE), όχι μόνο στη σελίδα.
   protected readonly textFilters = signal<TextFilters>(NO_TEXT);
@@ -172,6 +187,28 @@ export class OwingAthletesTable {
         this.notification.error(this.transloco.translate('common.error'));
       }
     });
+
+    // Αν η τρέχουσα σελίδα δεν υπάρχει πια (π.χ. μετά από πληρωμή), πάει στη νέα
+    // τελευταία (απόφαση χρήστη, T9). Χωρίς κανέναν που οφείλει μένει εκεί που είναι.
+    effect(() => {
+      if (this.athletesResource.isLoading() || !this.athletesResource.hasValue()) return;
+      const { meta } = this.athletesResource.value();
+      if (meta.itemCount > 0 && meta.page > meta.pageCount) {
+        untracked(() => this.page.set(meta.pageCount));
+      }
+    });
+
+    // Αν η επιλεγμένη τιμή του φίλτρου «Απλήρωτοι μήνες» δεν είναι πια επιλογή
+    // (π.χ. μετά από πληρωμή), το φίλτρο γυρίζει στο «Όλα» (απόφαση χρήστη, T9).
+    effect(() => {
+      const options = this.unpaidMonthsOptions();
+      untracked(() => {
+        const selected = this.unpaidMonthsFilter();
+        if (selected !== 'all' && !options.includes(selected)) {
+          this.unpaidMonthsFilter.set('all');
+        }
+      });
+    });
   }
 
   protected onPageChange({ pageIndex, pageSize }: PageEvent) {
@@ -182,6 +219,55 @@ export class OwingAthletesTable {
   protected onTextFilter(filter: TextFilter, event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.textFilters.update((filters) => ({ ...filters, [filter]: value }));
+  }
+
+  // Φορτώνει τους μήνες του αθλητή για τη σεζόν πληρωμής και ανοίγει το dialog
+  // χωρίς τσεκαρισμένο μήνα (SPEC-organization-dashboard.md, T9).
+  protected recordPayment(athlete: OwingAthlete) {
+    const seasonStartYear = athlete.paymentSeasonStartYear;
+    if (seasonStartYear === null) return;
+
+    this.payments.getRosterSeason(seasonStartYear, '', athlete.athleteId).subscribe({
+      next: ([entry]) => {
+        if (entry) {
+          this.openPaymentDialog(athlete, seasonStartYear, entry.months);
+        } else {
+          this.showError();
+        }
+      },
+      error: () => this.showError(),
+    });
+  }
+
+  private openPaymentDialog(
+    athlete: OwingAthlete,
+    seasonStartYear: number,
+    months: RosterSeasonMonth[],
+  ) {
+    const ref = this.dialog.open<PaymentFormDialog, PaymentFormDialogData, PaymentFormDialogResult>(
+      PaymentFormDialog,
+      {
+        width: '700px',
+        data: {
+          athleteId: athlete.athleteId,
+          athleteName: `${athlete.firstName} ${athlete.lastName}`,
+          seasonStartYear,
+          months,
+        },
+      },
+    );
+
+    // Ίδια φίλτρα και σελίδα· μόνο μετά από επιτυχή αποθήκευση.
+    ref.afterClosed().subscribe((result) => {
+      if (result?.success) {
+        this.athletesResource.reload();
+        this.paymentRecorded.emit();
+      }
+    });
+  }
+
+  private showError() {
+    this.notification.error(this.transloco.translate('common.error'));
   }
 
   protected openAthlete(athlete: OwingAthlete) {
