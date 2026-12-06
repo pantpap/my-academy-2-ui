@@ -1,3 +1,18 @@
+/* Chip συνδρομής (SPEC-organization-dashboard.md, επιλογή 4): ίδια χρώματα σε light και dark. */
+.subscription-chip {
+  --mat-chip-outline-width: 0;
+}
+
+.subscription-chip--expiring {
+  --mat-chip-elevated-container-color: var(--color-amber-400);
+  --mat-chip-label-text-color: var(--color-amber-950);
+}
+
+.subscription-chip--expired {
+  --mat-chip-elevated-container-color: var(--mat-sys-error);
+  --mat-chip-label-text-color: var(--mat-sys-on-error);
+}
+
 .active-lang {
   font-weight: 500;
 }

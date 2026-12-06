@@ -27,6 +27,15 @@ describe('Subscriptions service', () => {
     req.flush({ data: [], meta: {} });
   });
 
+  // SPEC-organization-dashboard.md, T11.
+  it("getOwn() loads the logged-in organization's own subscription", () => {
+    service.getOwn().subscribe();
+
+    const req = controller.expectOne(`${url}/own`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ status: 'paid', expiresAt: '2027-01-09', daysLeft: 40 });
+  });
+
   it('payments() loads the payments of one organization', () => {
     service.payments(4).subscribe();
 

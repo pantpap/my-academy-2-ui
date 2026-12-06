@@ -3,7 +3,13 @@
     "switchToLight": "Switch to light mode",
     "switchToDark": "Switch to dark mode",
     "switchLanguage": "Switch language",
-    "menu": "Menu"
+    "menu": "Menu",
+    "subscription": {
+      "expiresInDays": "Subscription expires in {{days}} days",
+      "expiresInOneDay": "Subscription expires in 1 day",
+      "expiresToday": "Subscription expires today",
+      "expired": "Your subscription has expired. Please contact the administrator."
+    }
   },
   "common": {
     "loading": "Loading...",

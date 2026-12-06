@@ -14,6 +14,15 @@ export interface SubscriptionRow {
   status: SubscriptionStatus;
 }
 
+// Η συνδρομή του συνδεδεμένου οργανισμού (GET /subscriptions/own, SPEC-organization-dashboard.md).
+// daysLeft: 0 την τελευταία πληρωμένη μέρα, αρνητικό μετά τη λήξη· expiresAt και daysLeft
+// είναι null όταν δεν έχει πληρώσει ποτέ.
+export interface OwnSubscription {
+  status: SubscriptionStatus;
+  expiresAt: string | null;
+  daysLeft: number | null;
+}
+
 export type SubscriptionsPagedResponse = BaseResponse<SubscriptionRow>;
 
 export interface SubscriptionPayment {

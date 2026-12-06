@@ -12,8 +12,23 @@
 
   <span class="flex-1"></span>
 
+  @if (subscriptionChip(); as chip) {
+    <mat-chip-set class="me-2">
+      <mat-chip
+        data-testid="subscription-chip"
+        disableRipple
+        class="subscription-chip"
+        [class.subscription-chip--expiring]="chip.kind === 'expiring'"
+        [class.subscription-chip--expired]="chip.kind === 'expired'"
+      >
+        {{ translate(chip.key, { days: chip.days }) }}
+      </mat-chip>
+    </mat-chip-set>
+  }
+
   <button
     mat-icon-button
+    data-testid="language-button"
     [matTooltip]="translate('header.switchLanguage')"
     [matMenuTriggerFor]="languageMenu"
   >
