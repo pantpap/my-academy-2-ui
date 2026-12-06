@@ -213,6 +213,15 @@
   "dashboard": {
     "totalAthletes": "Σύνολο αθλητών",
     "activeInactive": "{{active}} ενεργοί · {{inactive}} ανενεργοί",
-    "owingAthletes": "Αθλητές που οφείλουν"
+    "owingAthletes": "Αθλητές που οφείλουν",
+    "columns": {
+      "sports": "Άθλημα/τα",
+      "unpaidMonths": "Απλήρωτοι μήνες",
+      "phone": "Τηλέφωνο",
+      "status": "Κατάσταση"
+    },
+    "active": "Ενεργός",
+    "inactive": "Ανενεργός",
+    "openAthlete": "Άνοιγμα αθλητή"
   }
 }

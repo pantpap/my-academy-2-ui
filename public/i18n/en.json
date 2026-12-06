@@ -213,6 +213,15 @@
   "dashboard": {
     "totalAthletes": "Total athletes",
     "activeInactive": "{{active}} active · {{inactive}} inactive",
-    "owingAthletes": "Athletes who owe"
+    "owingAthletes": "Athletes who owe",
+    "columns": {
+      "sports": "Sport(s)",
+      "unpaidMonths": "Unpaid months",
+      "phone": "Phone",
+      "status": "Status"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "openAthlete": "Open athlete"
   }
 }

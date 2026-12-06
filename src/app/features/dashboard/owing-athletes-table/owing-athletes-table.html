@@ -1,0 +1,91 @@
+<div *transloco="let translate">
+  <table mat-table [dataSource]="rows()" class="mat-elevation-z8">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>{{ translate('table.name') }}</th>
+      <td mat-cell *matCellDef="let athlete">{{ athlete.firstName }} {{ athlete.lastName }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="sports">
+      <th mat-header-cell *matHeaderCellDef>{{ translate('dashboard.columns.sports') }}</th>
+      <td mat-cell *matCellDef="let athlete">
+        @for (sport of athlete.owedSports; track sport.id) {
+          {{ sport.name }}{{ $last ? '' : ', ' }}
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="unpaidMonths">
+      <th mat-header-cell *matHeaderCellDef>{{ translate('dashboard.columns.unpaidMonths') }}</th>
+      <td mat-cell *matCellDef="let athlete">{{ athlete.unpaidMonths }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef>{{ translate('dashboard.columns.phone') }}</th>
+      <td mat-cell *matCellDef="let athlete">{{ athlete.phone ?? '' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>{{ translate('dashboard.columns.status') }}</th>
+      <td mat-cell *matCellDef="let athlete">
+        @if (athlete.active) {
+          <mat-icon
+            aria-hidden="false"
+            [attr.aria-label]="translate('dashboard.active')"
+            fontIcon="check_circle"
+            class="text-green-500!"
+          />
+        } @else {
+          <mat-icon
+            aria-hidden="false"
+            [attr.aria-label]="translate('dashboard.inactive')"
+            fontIcon="cancel_circle"
+            class="text-red-500!"
+          />
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let athlete">
+        <button
+          mat-icon-button
+          type="button"
+          data-testid="open-athlete"
+          [attr.aria-label]="translate('dashboard.openAthlete')"
+          [matTooltip]="translate('dashboard.openAthlete')"
+          (click)="openAthlete(athlete)"
+        >
+          <mat-icon fontIcon="person" />
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row data-testid="owing-row" *matRowDef="let row; columns: displayedColumns"></tr>
+
+    <tr class="mat-mdc-row" *matNoDataRow>
+      <td class="mat-mdc-cell" [attr.colspan]="displayedColumns.length">
+        @if (athletesResource.isLoading()) {
+          <div class="flex flex-col gap-6 py-4">
+            @for (row of skeletonRows; track row) {
+              <app-skeleton height="1.25rem" />
+            }
+          </div>
+        } @else if (athletesResource.error()) {
+          {{ translate('common.error') }}
+        } @else {
+          {{ translate('common.noData') }}
+        }
+      </td>
+    </tr>
+  </table>
+
+  <mat-paginator
+    [length]="itemCount()"
+    [pageIndex]="page() - 1"
+    [pageSize]="take()"
+    [pageSizeOptions]="pageSizeOptions"
+    (page)="onPageChange($event)"
+  />
+</div>

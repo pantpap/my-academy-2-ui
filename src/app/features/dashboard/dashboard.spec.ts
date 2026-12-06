@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { Dashboard } from './dashboard';
 import { DashboardApi } from '../../shared/services/dashboard/dashboard';
 import { NotificationService } from '../../core/services/notification/notification.service';
-import { DashboardSummary } from '../../common/interfaces/dashboard';
+import { DashboardSummary, OwingAthletesPage } from '../../common/interfaces/dashboard';
 
 const en = {
   common: { error: 'Something went wrong' },
@@ -23,12 +24,18 @@ const SUMMARY: DashboardSummary = {
   unpaidMonthsOptions: [1, 3],
 };
 
+const EMPTY_PAGE: OwingAthletesPage = {
+  data: [],
+  meta: { page: 1, take: 10, itemCount: 0, pageCount: 0, hasPreviousPage: false, hasNextPage: false },
+};
+
 const ORGANIZATION_KEY = 'CS_ACADEMY_ORGANIZATION';
 
 // SPEC-organization-dashboard.md, T3.
 describe('Dashboard', () => {
   let fixture: ComponentFixture<Dashboard>;
   let getSummary: ReturnType<typeof vi.fn>;
+  let getOwingAthletes: ReturnType<typeof vi.fn>;
   let notification: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   // waitForData: false για αιτήματα που δεν τελειώνουν ποτέ (NEVER), όπου το
@@ -40,6 +47,7 @@ describe('Dashboard', () => {
   ) {
     localStorage.setItem(ORGANIZATION_KEY, JSON.stringify({ id: 1, name: 'Org', role }));
     getSummary = vi.fn().mockReturnValue(summary$);
+    getOwingAthletes = vi.fn().mockReturnValue(of(EMPTY_PAGE));
     notification = { success: vi.fn(), error: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [
@@ -51,7 +59,8 @@ describe('Dashboard', () => {
         }),
       ],
       providers: [
-        { provide: DashboardApi, useValue: { getSummary } },
+        provideRouter([]),
+        { provide: DashboardApi, useValue: { getSummary, getOwingAthletes } },
         { provide: NotificationService, useValue: notification },
       ],
     }).compileComponents();
@@ -113,10 +122,20 @@ describe('Dashboard', () => {
     }
   });
 
+  it('shows the table of athletes who owe under the cards', async () => {
+    await render('organization', of(SUMMARY));
+
+    const table = fixture.nativeElement.querySelector('app-owing-athletes-table');
+    expect(table).not.toBeNull();
+    expect(card('owing-card').compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(getOwingAthletes).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves the admin dashboard unchanged and does not load the summary', async () => {
     await render('admin', of(SUMMARY));
 
     expect(getSummary).not.toHaveBeenCalled();
+    expect(getOwingAthletes).not.toHaveBeenCalled();
     expect(card('total-card')).toBeNull();
     expect(text(fixture.nativeElement)).toBe('dashboard works!');
   });

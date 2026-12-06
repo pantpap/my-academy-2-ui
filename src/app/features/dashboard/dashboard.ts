@@ -7,12 +7,13 @@ import { currentRole } from '../../core/guards/current-role';
 import { NotificationService } from '../../core/services/notification/notification.service';
 import { DashboardApi } from '../../shared/services/dashboard/dashboard';
 import { Skeleton } from '../../shared/components/skeleton/skeleton';
+import { OwingAthletesTable } from './owing-athletes-table/owing-athletes-table';
 
 // Dashboard του οργανισμού (SPEC-organization-dashboard.md). Ο admin βλέπει ό,τι
 // έβλεπε και πριν: το δικό του dashboard είναι ξεχωριστό spec.
 @Component({
   selector: 'app-dashboard',
-  imports: [MatCard, MatCardContent, TranslocoDirective, Skeleton],
+  imports: [MatCard, MatCardContent, TranslocoDirective, Skeleton, OwingAthletesTable],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
