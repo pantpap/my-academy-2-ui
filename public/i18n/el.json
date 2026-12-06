@@ -222,6 +222,7 @@
     },
     "active": "Ενεργός",
     "inactive": "Ανενεργός",
-    "openAthlete": "Άνοιγμα αθλητή"
+    "openAthlete": "Άνοιγμα αθλητή",
+    "filterAll": "Όλα"
   }
 }

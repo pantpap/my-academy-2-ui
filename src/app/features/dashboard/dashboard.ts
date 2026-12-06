@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -28,6 +28,11 @@ export class Dashboard {
   protected readonly summaryResource = rxResource({
     stream: () => (this.isAdmin ? EMPTY : this.dashboardApi.getSummary()),
   });
+
+  // Οι τιμές του φίλτρου «Απλήρωτοι μήνες» του πίνακα· κενό αν αποτύχει η σύνοψη.
+  protected readonly unpaidMonthsOptions = computed(() =>
+    this.summaryResource.hasValue() ? this.summaryResource.value().unpaidMonthsOptions : [],
+  );
 
   constructor() {
     // Αποτυχία φόρτωσης: toast, και οι κάρτες δείχνουν «—» (επιλογή 5).

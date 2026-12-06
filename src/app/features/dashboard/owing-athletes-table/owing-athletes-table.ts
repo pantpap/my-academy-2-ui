@@ -4,10 +4,12 @@ import {
   computed,
   effect,
   inject,
+  input,
   linkedSignal,
   signal,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { Router } from '@angular/router';
 import {
   MatCell,
@@ -26,15 +28,36 @@ import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { DashboardApi } from '../../../shared/services/dashboard/dashboard';
 import { NotificationService } from '../../../core/services/notification/notification.service';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
-import { OwingAthlete } from '../../../common/interfaces/dashboard';
+import { OwingAthlete, OwingAthletesQuery } from '../../../common/interfaces/dashboard';
 
 // Ίδιες επιλογές με το @IsIn του GET /dashboard/owing-athletes.
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
 const SKELETON_ROWS = [1, 2, 3, 4, 5];
+// Όπως η αναζήτηση της σελίδας Πληρωμές (SPEC-organization-dashboard.md, επιλογή 2).
+const TEXT_FILTER_DEBOUNCE_MS = 300;
+
+type TextFilter = 'name' | 'sport' | 'phone';
+type TextFilters = Record<TextFilter, string>;
+type StatusFilter = 'all' | 'active' | 'inactive';
+type FilterParams = Omit<OwingAthletesQuery, 'page' | 'take'>;
+
+const NO_TEXT: TextFilters = { name: '', sport: '', phone: '' };
+
+const trimmed = (filters: TextFilters): TextFilters => ({
+  name: filters.name.trim(),
+  sport: filters.sport.trim(),
+  phone: filters.phone.trim(),
+});
+
+const sameText = (a: TextFilters, b: TextFilters) =>
+  a.name === b.name && a.sport === b.sport && a.phone === b.phone;
 
 // Οι αθλητές που οφείλουν (SPEC-organization-dashboard.md). Η σειρά είναι σταθερή
 // (BE), οπότε δεν υπάρχει matSort. Το κλικ στη γραμμή δεν κάνει τίποτα· οι
@@ -57,6 +80,11 @@ const SKELETON_ROWS = [1, 2, 3, 4, 5];
     MatIcon,
     MatIconButton,
     MatTooltip,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatSelect,
+    MatOption,
     TranslocoDirective,
     Skeleton,
   ],
@@ -80,11 +108,45 @@ export class OwingAthletesTable {
     'actions',
   ];
 
-  protected readonly page = signal(1);
+  // Οι τιμές του φίλτρου «Απλήρωτοι μήνες» (unpaidMonthsOptions της σύνοψης).
+  readonly unpaidMonthsOptions = input<number[]>([]);
+
+  // Τα φίλτρα εφαρμόζονται σε όλους τους αθλητές που οφείλουν (BE), όχι μόνο στη σελίδα.
+  protected readonly textFilters = signal<TextFilters>(NO_TEXT);
+  protected readonly unpaidMonthsFilter = signal<number | 'all'>('all');
+  protected readonly statusFilter = signal<StatusFilter>('all');
+
+  private readonly debouncedText = toSignal(
+    toObservable(this.textFilters).pipe(
+      debounceTime(TEXT_FILTER_DEBOUNCE_MS),
+      map(trimmed),
+      distinctUntilChanged(sameText),
+    ),
+    // equal: η πρώτη τιμή του debounce (κενά φίλτρα, νέο object) δεν είναι αλλαγή·
+    // αλλιώς 300 ms μετά τη φόρτωση θα ξαναφόρτωνε και θα γύριζε στη σελίδα 1.
+    { initialValue: NO_TEXT, equal: sameText },
+  );
+
+  // Μόνο τα ενεργά φίλτρα· «Όλα» ή κενό κείμενο = καμία παράμετρος.
+  private readonly filters = computed<FilterParams>(() => {
+    const text = this.debouncedText();
+    const unpaidMonths = this.unpaidMonthsFilter();
+    const status = this.statusFilter();
+    return {
+      ...(text.name && { name: text.name }),
+      ...(text.sport && { sport: text.sport }),
+      ...(text.phone && { phone: text.phone }),
+      ...(unpaidMonths !== 'all' && { unpaidMonths }),
+      ...(status !== 'all' && { active: status === 'active' }),
+    };
+  });
+
+  // Κάθε αλλαγή φίλτρου γυρίζει στη σελίδα 1 (επιλογή 3)· το μέγεθος σελίδας μένει.
+  protected readonly page = linkedSignal({ source: this.filters, computation: () => 1 });
   protected readonly take = signal(PAGE_SIZE_OPTIONS[0]);
 
   readonly athletesResource = rxResource({
-    params: () => ({ page: this.page(), take: this.take() }),
+    params: () => ({ page: this.page(), take: this.take(), ...this.filters() }),
     stream: ({ params }) => this.dashboardApi.getOwingAthletes(params),
   });
 
@@ -115,6 +177,11 @@ export class OwingAthletesTable {
   protected onPageChange({ pageIndex, pageSize }: PageEvent) {
     this.page.set(pageIndex + 1);
     this.take.set(pageSize);
+  }
+
+  protected onTextFilter(filter: TextFilter, event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    this.textFilters.update((filters) => ({ ...filters, [filter]: value }));
   }
 
   protected openAthlete(athlete: OwingAthlete) {

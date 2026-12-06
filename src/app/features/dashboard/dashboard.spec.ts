@@ -2,7 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NEVER, Observable, of, throwError } from 'rxjs';
+import { By } from '@angular/platform-browser';
 import { Dashboard } from './dashboard';
+import { OwingAthletesTable } from './owing-athletes-table/owing-athletes-table';
 import { DashboardApi } from '../../shared/services/dashboard/dashboard';
 import { NotificationService } from '../../core/services/notification/notification.service';
 import { DashboardSummary, OwingAthletesPage } from '../../common/interfaces/dashboard';
@@ -129,6 +131,22 @@ describe('Dashboard', () => {
     expect(table).not.toBeNull();
     expect(card('owing-card').compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(getOwingAthletes).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes the unpaid-month counts of the summary to the table filter', async () => {
+    await render('organization', of(SUMMARY));
+
+    const table = fixture.debugElement.query(By.directive(OwingAthletesTable))
+      .componentInstance as OwingAthletesTable;
+    expect(table.unpaidMonthsOptions()).toEqual([1, 3]);
+  });
+
+  it('gives the table filter no counts when the summary fails', async () => {
+    await render('organization', throwError(() => new Error('boom')));
+
+    const table = fixture.debugElement.query(By.directive(OwingAthletesTable))
+      .componentInstance as OwingAthletesTable;
+    expect(table.unpaidMonthsOptions()).toEqual([]);
   });
 
   it('leaves the admin dashboard unchanged and does not load the summary', async () => {

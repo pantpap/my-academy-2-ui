@@ -222,6 +222,7 @@
     },
     "active": "Active",
     "inactive": "Inactive",
-    "openAthlete": "Open athlete"
+    "openAthlete": "Open athlete",
+    "filterAll": "All"
   }
 }
