@@ -1,0 +1,14 @@
+// Τυπογραφία του θέματος (M3). Οι κλάσεις mat-display-small κ.λπ. δεν ορίζονται
+// στο θέμα της εφαρμογής, οπότε χρησιμοποιούνται απευθείας οι μεταβλητές.
+.card-title {
+  font: var(--mat-sys-title-medium);
+}
+
+.card-value {
+  font: var(--mat-sys-display-small);
+}
+
+.card-caption {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
