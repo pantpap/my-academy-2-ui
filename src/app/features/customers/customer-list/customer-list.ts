@@ -1,13 +1,11 @@
-import { Component, ChangeDetectionStrategy, input, output, ResourceRef, inject, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output, ResourceRef, inject } from '@angular/core';
 import { MatCell, MatCellDef, MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatHeaderRow,
   MatHeaderRowDef, MatRow, MatRowDef, MatTable } from '@angular/material/table';
-import { Customer, CustomersPagedResponse } from '../../../common/interfaces/customer';
-import { RosterStatusEntry } from '../../../common/interfaces/payment';
+import { Customer, CustomerFilters, CustomersPagedResponse } from '../../../common/interfaces/customer';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
-import { buildPaidStatusMap } from './paid-status';
 import { DatePipe } from '@angular/common';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -45,17 +43,15 @@ export class CustomerList {
   readonly dataSourceResourceValue =
     input.required<ResourceRef<CustomersPagedResponse | undefined>>();
 
-  readonly rosterStatusResourceValue = input<ResourceRef<RosterStatusEntry[] | undefined>>();
+  // Τα φίλτρα τα κρατά ο container (στο URL)· η λίστα τα δείχνει και στέλνει τις αλλαγές.
+  readonly filters = input<CustomerFilters>({});
+  readonly filtersChange = output<CustomerFilters>();
 
   readonly pageChange = output<PageEvent>();
 
   readonly pageSizeOptions = [10, 25, 50];
 
   protected readonly genderLabelKey = genderLabelKey;
-
-  readonly paidStatusByAthleteId = computed(() =>
-    buildPaidStatusMap(this.rosterStatusResourceValue()?.value()),
-  );
 
   displayedColumns: string[] = [
     'name',

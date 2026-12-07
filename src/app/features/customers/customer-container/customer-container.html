@@ -5,6 +5,11 @@
       {{ translate('common.add') }}
     </button>
   </div>
-  <app-customer-list [dataSourceResourceValue]="dataSourceResource" [rosterStatusResourceValue]="rosterStatusResource" (pageChange)="onPageChange($event)"/>
+  <app-customer-list
+    [dataSourceResourceValue]="dataSourceResource"
+    [filters]="filters()"
+    (filtersChange)="setFilters($event)"
+    (pageChange)="onPageChange($event)"
+  />
 
 

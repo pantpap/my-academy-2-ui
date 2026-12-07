@@ -21,7 +21,7 @@ const secondPage: CustomersPagedResponse = {
   meta: { page: 2, take: 25, itemCount: 42, pageCount: 2, hasPreviousPage: true, hasNextPage: false },
 };
 
-function athlete(id: number, gender: Customer['gender']): Customer {
+function athlete(id: number, gender: Customer['gender'], owes = false): Customer {
   return {
     id,
     firstName: `First${id}`,
@@ -36,6 +36,7 @@ function athlete(id: number, gender: Customer['gender']): Customer {
     active: true,
     inactiveSince: null,
     enrollments: [],
+    owes,
   };
 }
 
@@ -60,7 +61,7 @@ describe('CustomerList', () => {
         CustomerList,
         TranslocoTestingModule.forRoot({
           langs: {
-            en: { gender: { male: 'Male', female: 'Female' } },
+            en: { gender: { male: 'Male', female: 'Female' }, table: { paid: 'Paid', unpaid: 'Unpaid' } },
             el: { gender: { male: 'Άρρεν', female: 'Θήλυ' } },
           },
           translocoConfig: { availableLangs: ['en', 'el'], defaultLang: 'en' },
@@ -137,5 +138,18 @@ describe('CustomerList', () => {
       await setup(withGenders);
       expect(genderCells()).toEqual(['Άρρεν', 'Θήλυ']);
     });
+  });
+
+  // SPEC-customer-list-filters.md: η κατάσταση πληρωμής έρχεται από το `owes`.
+  it('shows Paid when the athlete owes nothing and Unpaid when they owe', async () => {
+    await setup({
+      data: [athlete(1, 'Άρρεν', false), athlete(2, 'Θήλυ', true)],
+      meta: withGenders.meta,
+    });
+
+    const chips = Array.from(
+      fixture.nativeElement.querySelectorAll('td.mat-column-paymentStatus') as NodeListOf<HTMLElement>,
+    ).map((cell) => cell.textContent?.trim());
+    expect(chips).toEqual(['Paid', 'Unpaid']);
   });
 });

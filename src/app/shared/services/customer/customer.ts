@@ -1,7 +1,11 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { Http } from '../../../core/services/http/http';
 import { ATHLETES_API } from '../../../common/constants/endpoints';
-import { Customer as CustomerModel, CustomersPagedResponse } from '../../../common/interfaces/customer';
+import {
+  Customer as CustomerModel,
+  CustomerFilters,
+  CustomersPagedResponse,
+} from '../../../common/interfaces/customer';
 import { Session } from '../../../core/services/session/session';
 import { AthleteGender } from '../../../common/utils/athlete-gender';
 
@@ -44,12 +48,19 @@ export class Customer {
   // οργανισμός (SPEC-logout.md). Χρησιμοποιείται μόνο όσο υπάρχει συνδεδεμένος χρήστης.
   private readonly organizationId = computed(() => this.session.organization()!.id);
 
-  getCustomers(page: number, take: number) {
-    return this.httpService.get<CustomersPagedResponse>(ATHLETES_API, {
+  // Στέλνει μόνο τα ενεργά φίλτρα. Το `active` πάει ως 'true'/'false', γιατί το
+  // Http.get πετά τις falsy τιμές (και το false).
+  getCustomers(page: number, take: number, filters: CustomerFilters = {}) {
+    const params: Record<string, string | number> = {
       organizationId: this.organizationId(),
       page,
       take,
-    });
+    };
+    for (const [key, value] of Object.entries(filters) as [string, string | boolean | undefined][]) {
+      if (value === undefined || value === '') continue;
+      params[key] = typeof value === 'boolean' ? String(value) : value;
+    }
+    return this.httpService.get<CustomersPagedResponse>(ATHLETES_API, params);
   }
 
   getCustomer(id: number) {
