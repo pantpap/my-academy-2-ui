@@ -222,8 +222,10 @@
   },
   "dashboard": {
     "totalAthletes": "Σύνολο αθλητών",
-    "activeInactive": "{{active}} ενεργοί · {{inactive}} ανενεργοί",
+    "activeCount": "{{count}} ενεργοί",
+    "inactiveCount": "{{count}} ανενεργοί",
     "owingAthletes": "Αθλητές που οφείλουν",
+    "owingShare": "{{percent}}% του συνόλου",
     "columns": {
       "sports": "Άθλημα/τα",
       "unpaidMonths": "Απλήρωτοι μήνες",

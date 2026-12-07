@@ -1,11 +1,44 @@
 // Τυπογραφία του θέματος (M3). Οι κλάσεις mat-display-small κ.λπ. δεν ορίζονται
 // στο θέμα της εφαρμογής, οπότε χρησιμοποιούνται απευθείας οι μεταβλητές.
 .card-title {
-  font: var(--mat-sys-title-medium);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.card-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
 }
 
 .card-value {
   font: var(--mat-sys-display-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+// Κόκκινο του badge «Απλήρωτο» των πελατών: το κείμενό του (red-800) στο light
+// και το φόντο του (red-100) στο dark (SPEC «Card design», επιλογή 24).
+.card-value-owing {
+  color: light-dark(#991b1b, #fee2e2);
+}
+
+// Λεπτή μπάρα αναλογίας (SPEC «Card design», επιλογή 18). Η γκρι διαδρομή έχει
+// το ίδιο χρώμα με τα skeletons· το γέμισμα παίρνει χρώμα από Tailwind.
+.card-bar {
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-highest);
+}
+
+.card-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
 }
 
 .card-caption {

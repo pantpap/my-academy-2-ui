@@ -2,42 +2,67 @@
   <p>dashboard works!</p>
 } @else {
   <div class="flex flex-col gap-6" *transloco="let translate">
+    <!-- Κάρτες: εικονίδιο + τίτλος, αριθμός, μπάρα αναλογίας (SPEC «Card design»). -->
     <div class="grid grid-cols-2 gap-4">
-      <mat-card data-testid="total-card">
-        <mat-card-content class="flex flex-col gap-2">
-          <h2 class="card-title">{{ translate('dashboard.totalAthletes') }}</h2>
+      <mat-card class="dashboard-card" data-testid="total-card">
+        <mat-card-content class="flex! flex-col gap-3 p-5!">
+          <h2 class="card-title">
+            <mat-icon aria-hidden="true" class="card-icon">groups</mat-icon>
+            {{ translate('dashboard.totalAthletes') }}
+          </h2>
           @if (summaryResource.isLoading()) {
             <app-skeleton width="5rem" height="2.75rem" />
+            <app-skeleton height="6px" />
             <app-skeleton width="10rem" />
-          } @else if (summaryResource.hasValue()) {
-            <p class="card-value" data-testid="total-value">
-              {{ summaryResource.value().totalAthletes }}
-            </p>
-            <p class="card-caption">
-              {{
-                translate('dashboard.activeInactive', {
-                  active: summaryResource.value().activeAthletes,
-                  inactive: summaryResource.value().inactiveAthletes,
-                })
-              }}
-            </p>
           } @else {
-            <p class="card-value" data-testid="total-value">—</p>
+            <p class="card-value" data-testid="total-value">
+              {{ summaryResource.hasValue() ? summaryResource.value().totalAthletes : '—' }}
+            </p>
+            <div class="card-bar" data-testid="total-bar" aria-hidden="true">
+              <div
+                class="card-bar-fill bg-green-500"
+                data-testid="total-bar-fill"
+                [style.width.%]="activePercent()"
+              ></div>
+            </div>
+            @if (summaryResource.hasValue()) {
+              <p class="card-caption flex justify-between" data-testid="total-caption">
+                <span>{{ translate('dashboard.activeCount', { count: summaryResource.value().activeAthletes }) }}</span>
+                <!-- Κενό για τους αναγνώστες οθόνης· στο flex δεν φαίνεται. -->
+                {{ ' ' }}
+                <span>{{ translate('dashboard.inactiveCount', { count: summaryResource.value().inactiveAthletes }) }}</span>
+              </p>
+            }
           }
         </mat-card-content>
       </mat-card>
 
-      <mat-card data-testid="owing-card">
-        <mat-card-content class="flex flex-col gap-2">
-          <h2 class="card-title">{{ translate('dashboard.owingAthletes') }}</h2>
+      <mat-card class="dashboard-card" data-testid="owing-card">
+        <mat-card-content class="flex! flex-col gap-3 p-5!">
+          <h2 class="card-title">
+            <mat-icon aria-hidden="true" class="card-icon">receipt_long</mat-icon>
+            {{ translate('dashboard.owingAthletes') }}
+          </h2>
           @if (summaryResource.isLoading()) {
             <app-skeleton width="5rem" height="2.75rem" />
-          } @else if (summaryResource.hasValue()) {
-            <p class="card-value" data-testid="owing-value">
-              {{ summaryResource.value().owingAthletes }}
-            </p>
+            <app-skeleton height="6px" />
+            <app-skeleton width="8rem" />
           } @else {
-            <p class="card-value" data-testid="owing-value">—</p>
+            <p class="card-value card-value-owing" data-testid="owing-value">
+              {{ summaryResource.hasValue() ? summaryResource.value().owingAthletes : '—' }}
+            </p>
+            <div class="card-bar" data-testid="owing-bar" aria-hidden="true">
+              <div
+                class="card-bar-fill bg-red-500"
+                data-testid="owing-bar-fill"
+                [style.width.%]="owingPercent()"
+              ></div>
+            </div>
+            @if (summaryResource.hasValue()) {
+              <p class="card-caption" data-testid="owing-caption">
+                {{ translate('dashboard.owingShare', { percent: owingPercentRounded() }) }}
+              </p>
+            }
           }
         </mat-card-content>
       </mat-card>

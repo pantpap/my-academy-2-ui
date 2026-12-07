@@ -222,8 +222,10 @@
   },
   "dashboard": {
     "totalAthletes": "Total athletes",
-    "activeInactive": "{{active}} active · {{inactive}} inactive",
+    "activeCount": "{{count}} active",
+    "inactiveCount": "{{count}} inactive",
     "owingAthletes": "Athletes who owe",
+    "owingShare": "{{percent}}% of total",
     "columns": {
       "sports": "Sport(s)",
       "unpaidMonths": "Unpaid months",

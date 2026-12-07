@@ -13,8 +13,10 @@ const en = {
   common: { error: 'Something went wrong' },
   dashboard: {
     totalAthletes: 'Total athletes',
-    activeInactive: '{{active}} active · {{inactive}} inactive',
+    activeCount: '{{count}} active',
+    inactiveCount: '{{count}} inactive',
     owingAthletes: 'Athletes who owe',
+    owingShare: '{{percent}}% of total',
   },
 };
 
@@ -80,6 +82,8 @@ describe('Dashboard', () => {
   const card = (testId: string) =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement;
   const text = (element: HTMLElement) => element.textContent!.replace(/\s+/g, ' ').trim();
+  // Το πλάτος του γεμίσματος της μπάρας, σε ποσοστό.
+  const fillWidth = (testId: string) => parseFloat(card(testId).style.width);
 
   it('shows the total with active and inactive underneath', async () => {
     await render('organization', of(SUMMARY));
@@ -87,7 +91,13 @@ describe('Dashboard', () => {
     const total = card('total-card');
     expect(text(total)).toContain('Total athletes');
     expect(text(card('total-value'))).toBe('60');
-    expect(text(total)).toContain('52 active · 8 inactive');
+    expect(text(card('total-caption'))).toBe('52 active 8 inactive');
+  });
+
+  it('fills the total bar with the active share', async () => {
+    await render('organization', of(SUMMARY));
+
+    expect(fillWidth('total-bar-fill')).toBeCloseTo((52 / 60) * 100, 2);
   });
 
   it('shows how many athletes owe', async () => {
@@ -97,12 +107,57 @@ describe('Dashboard', () => {
     expect(text(card('owing-value'))).toBe('17');
   });
 
+  it('shows the owing share of the total, rounded to an integer, and fills the bar with it', async () => {
+    await render('organization', of(SUMMARY));
+
+    expect(text(card('owing-caption'))).toBe('28% of total');
+    expect(fillWidth('owing-bar-fill')).toBeCloseTo((17 / 60) * 100, 2);
+  });
+
+  it('shows empty bars and zero texts when there are no athletes', async () => {
+    await render(
+      'organization',
+      of({ ...SUMMARY, totalAthletes: 0, activeAthletes: 0, inactiveAthletes: 0, owingAthletes: 0 }),
+    );
+
+    expect(text(card('total-caption'))).toBe('0 active 0 inactive');
+    expect(text(card('owing-caption'))).toBe('0% of total');
+    expect(fillWidth('total-bar-fill')).toBe(0);
+    expect(fillWidth('owing-bar-fill')).toBe(0);
+  });
+
+  it('gives both cards the dashboard color and only the owing number the pale red', async () => {
+    await render('organization', of(SUMMARY));
+
+    for (const testId of ['total-card', 'owing-card']) {
+      expect(card(testId).classList).toContain('dashboard-card');
+    }
+    expect(card('owing-value').classList).toContain('card-value-owing');
+    expect(card('total-value').classList).not.toContain('card-value-owing');
+  });
+
+  it('puts an icon before each card title and hides icons and bars from screen readers', async () => {
+    await render('organization', of(SUMMARY));
+
+    const icon = (testId: string) => card(testId).querySelector('h2 mat-icon')!;
+    expect(text(icon('total-card') as HTMLElement)).toBe('groups');
+    expect(text(icon('owing-card') as HTMLElement)).toBe('receipt_long');
+    for (const testId of ['total-card', 'owing-card']) {
+      expect(icon(testId).getAttribute('aria-hidden')).toBe('true');
+    }
+    for (const testId of ['total-bar', 'owing-bar']) {
+      expect(card(testId).getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+
   it('shows skeletons instead of numbers while loading', async () => {
     await render('organization', NEVER, false);
 
     expect(fixture.nativeElement.querySelectorAll('[data-testid="skeleton"]').length).toBeGreaterThan(0);
     expect(card('total-value')).toBeNull();
     expect(card('owing-value')).toBeNull();
+    expect(card('total-bar')).toBeNull();
+    expect(card('owing-bar')).toBeNull();
   });
 
   it('shows a toast and "—" when the summary fails to load', async () => {
@@ -113,6 +168,11 @@ describe('Dashboard', () => {
     expect(text(card('total-value'))).toBe('—');
     expect(text(card('owing-value'))).toBe('—');
     expect(text(card('total-card'))).not.toContain('active');
+    expect(text(card('owing-card'))).not.toContain('of total');
+    expect(card('total-caption')).toBeNull();
+    expect(card('owing-caption')).toBeNull();
+    expect(fillWidth('total-bar-fill')).toBe(0);
+    expect(fillWidth('owing-bar-fill')).toBe(0);
   });
 
   it('cards are information only: no links or buttons', async () => {

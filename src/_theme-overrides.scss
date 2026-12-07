@@ -19,6 +19,22 @@
     )
   );
 
+  // Οι κάρτες του dashboard του οργανισμού είναι ίδιες σε light και dark: πάντα με
+  // τα χρώματα του dark (SPEC-organization-dashboard.md, επιλογές 23 και 27). Το
+  // color-scheme κάνει κάθε light-dark() και μεταβλητή --mat-sys-* μέσα στην κάρτα
+  // να παίρνει τη σκούρα τιμή. Το color ξαναορίζεται εδώ, γιατί αλλιώς κληρονομείται
+  // ήδη υπολογισμένο από το body.
+  .dashboard-card {
+    color-scheme: dark;
+    color: var(--mat-sys-on-surface);
+
+    @include mat.card-overrides(
+      (
+        elevated-container-color: #00458f,
+      )
+    );
+  }
+
   // NotificationService panel classes: ίδια χρώματα με τα badges Πληρωμένο/Απλήρωτο
   // των πελατών (Tailwind green/red 100 και 800).
   .notification-success {
