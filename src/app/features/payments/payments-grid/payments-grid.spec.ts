@@ -309,6 +309,31 @@ describe('PaymentsGrid', () => {
       expect(fixture.debugElement.queryAll(By.css('tbody tr')).length).toBe(1);
     });
 
+    // SPEC-text-matching.md, T6: ίδιος κανόνας με το BE.
+    it.each(['Βλαχος', 'ΒΛΑΧΟΣ', 'Βλάχος Βασίλης', 'βασιλης  βλαχος'])(
+      'finds a Greek name with "%s" (no accents, capitals, last first, extra spaces)',
+      async (term) => {
+        await setup(
+          [
+            buildRoster({ athleteId: 1, firstName: 'Βασίλης', lastName: 'Βλάχος' }),
+            buildRoster({ athleteId: 2, firstName: 'Ελένη', lastName: 'Παπασπύρου' }),
+          ],
+          2026,
+          term,
+        );
+
+        const rows = fixture.debugElement.queryAll(By.css('tbody tr'));
+        expect(rows.length).toBe(1);
+        expect(rows[0].nativeElement.textContent).toContain('Βλάχος');
+      },
+    );
+
+    it('keeps σ and ς apart', async () => {
+      await setup([buildRoster({ firstName: 'Βασίλης', lastName: 'Βλάχος' })], 2026, 'βλαχοσ');
+
+      expect(fixture.debugElement.query(By.css('table'))).toBeFalsy();
+    });
+
     it('shows the full roster when the search term is empty or whitespace', async () => {
       await setup(
         [buildRoster({ athleteId: 1 }), buildRoster({ athleteId: 2 })],

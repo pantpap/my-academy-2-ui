@@ -28,6 +28,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { RosterSeasonEntry, RosterSeasonMonth } from '../../../common/interfaces/payment';
 import { LanguageService } from '../../../core/services/language/language.service';
 import { CellState, cellState, isClickable } from './cell-state';
+import { matchesName } from '../../../common/utils/text-match';
 
 export interface PaymentsGridCellActivated {
   athlete: RosterSeasonEntry;
@@ -92,10 +93,12 @@ export class PaymentsGrid {
     untracked(() => this.pageIndex.set(0));
   });
 
+  // Ίδιος κανόνας με το BE (SPEC-text-matching.md): χωρίς τόνους/πεζά-κεφαλαία,
+  // «όνομα επώνυμο» ή «επώνυμο όνομα», πολλά κενά = ένα.
   readonly filteredRoster = computed(() => {
-    const term = this.searchTerm().trim().toLowerCase();
-    if (!term) return this.roster();
-    return this.roster().filter((entry) => this.matchesSearch(entry, term));
+    const term = this.searchTerm();
+    if (!term.trim()) return this.roster();
+    return this.roster().filter((entry) => matchesName(entry.firstName, entry.lastName, term));
   });
 
   readonly pagedRoster = computed(() => {
@@ -148,11 +151,6 @@ export class PaymentsGrid {
     return month.unpaidSports.map((sport) => sport.name).join(', ');
   }
 
-  private matchesSearch(entry: RosterSeasonEntry, term: string): boolean {
-    const firstLast = `${entry.firstName} ${entry.lastName}`.toLowerCase();
-    const lastFirst = `${entry.lastName} ${entry.firstName}`.toLowerCase();
-    return firstLast.includes(term) || lastFirst.includes(term);
-  }
 
   protected cellAriaLabel(entry: RosterSeasonEntry, month: RosterSeasonMonth): string {
     const state = this.stateFor(month);
