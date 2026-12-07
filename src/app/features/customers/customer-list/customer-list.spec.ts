@@ -7,6 +7,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatDatepickerInputHarness } from '@angular/material/datepicker/testing';
 
 import { CustomerList } from './customer-list';
 import { Customer, CustomerFilters, CustomersPagedResponse } from '../../../common/interfaces/customer';
@@ -192,7 +193,7 @@ describe('CustomerList', () => {
       const cells = Array.from(filterRow()!.querySelectorAll('th'));
       expect(cells.map((cell) => cell.querySelector('[data-testid]')?.getAttribute('data-testid') ?? null)).toEqual([
         'filter-name',
-        null, // Birth date (T15)
+        'filter-birth-date',
         'filter-gender',
         'filter-phone',
         'filter-sport',
@@ -203,7 +204,7 @@ describe('CustomerList', () => {
       const labels = Array.from(filterRow()!.querySelectorAll('[data-testid^="filter-"]')).map((el) =>
         el.getAttribute('aria-label'),
       );
-      expect(labels).toEqual(['Name', 'Gender', 'Contact', 'Sport', 'Active', 'This month']);
+      expect(labels).toEqual(['Name', 'Birth date', 'Gender', 'Contact', 'Sport', 'Active', 'This month']);
     });
 
     it('shows the values it receives', async () => {
@@ -254,6 +255,49 @@ describe('CustomerList', () => {
 
       expect(control('no-data').textContent?.trim()).toBe('No data available');
       expect(filterRow()).not.toBeNull();
+    });
+
+    describe('birth date', () => {
+      const dateInput = () =>
+        TestbedHarnessEnvironment.loader(fixture).getHarness(
+          MatDatepickerInputHarness.with({ selector: '[data-testid="filter-birth-date"]' }),
+        );
+
+      it('shows the date from the URL as dd/MM/yyyy', async () => {
+        await render({ birthDate: '2020-05-11' });
+        expect(await (await dateInput()).getValue()).toBe('11/05/2020');
+      });
+
+      it('picking a date in the calendar emits it as YYYY-MM-DD', async () => {
+        await render({ birthDate: '2020-05-11', gender: 'Θήλυ' });
+
+        const input = await dateInput();
+        await input.openCalendar();
+        const calendar = await input.getCalendar();
+        await calendar.selectCell({ text: '15' });
+
+        expect(emitted).toEqual([{ birthDate: '2020-05-15', gender: 'Θήλυ' }]);
+      });
+
+      it('a typed date is read day first', async () => {
+        await render();
+
+        const input = await dateInput();
+        await input.setValue('03/12/2026');
+        await input.blur();
+
+        expect(emitted).toEqual([{ birthDate: '2026-12-03' }]);
+      });
+
+      it('clearing the input removes the filter', async () => {
+        await render({ birthDate: '2020-05-11', active: true });
+
+        const input = await dateInput();
+        await input.setValue('');
+        await input.blur();
+
+        expect(emitted).toEqual([{ active: true }]);
+      });
     });
 
     describe('text filters', () => {

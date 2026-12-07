@@ -95,7 +95,20 @@
   </ng-container>
 
   <ng-container matColumnDef="birthDate-filter">
-    <th mat-header-cell *matHeaderCellDef></th>
+    <th mat-header-cell *matHeaderCellDef>
+      <div class="filter-control date-filter">
+        <input
+          type="text"
+          data-testid="filter-birth-date"
+          [attr.aria-label]="translate('table.birthDate')"
+          [matDatepicker]="birthDatePicker"
+          [value]="birthDateValue()"
+          (dateChange)="onBirthDateChange($event.value)"
+        />
+        <mat-datepicker-toggle [for]="birthDatePicker" />
+        <mat-datepicker #birthDatePicker />
+      </div>
+    </th>
   </ng-container>
 
   <ng-container matColumnDef="gender-filter">

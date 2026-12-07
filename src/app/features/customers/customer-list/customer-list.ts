@@ -5,6 +5,7 @@ import {
   output,
   ResourceRef,
   inject,
+  computed,
   linkedSignal,
   untracked,
 } from '@angular/core';
@@ -13,6 +14,7 @@ import { debounceTime, map } from 'rxjs';
 import { MatCell, MatCellDef, MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatHeaderRow,
   MatHeaderRowDef, MatNoDataRow, MatRow, MatRowDef, MatTable } from '@angular/material/table';
 import { MatOption, MatSelect } from '@angular/material/select';
+import { MatDatepicker, MatDatepickerInput, MatDatepickerToggle } from '@angular/material/datepicker';
 import {
   Customer,
   CustomerFilters,
@@ -28,6 +30,11 @@ import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { ATHLETE_GENDERS, AthleteGender, genderLabelKey } from '../../../common/utils/athlete-gender';
+import {
+  fromIsoDate,
+  provideDayMonthYearDateAdapter,
+  toIsoDate,
+} from '../../../common/utils/day-month-year-date-adapter';
 
 // Όπως στο dashboard: τα text φίλτρα στέλνονται 300 ms μετά το τελευταίο πλήκτρο.
 const TEXT_FILTER_DEBOUNCE_MS = 300;
@@ -67,6 +74,9 @@ const sameText = (a: TextFilters, b: TextFilters) =>
     MatNoDataRow,
     MatSelect,
     MatOption,
+    MatDatepicker,
+    MatDatepickerInput,
+    MatDatepickerToggle,
     MatIcon,
     TranslocoDirective,
     MatTooltip,
@@ -76,6 +86,8 @@ const sameText = (a: TextFilters, b: TextFilters) =>
     MatSort,
     MatSortHeader,
   ],
+  // Το φίλτρο ημερομηνίας γέννησης γράφεται dd/MM/yyyy, όπως η στήλη.
+  providers: [provideDayMonthYearDateAdapter()],
   templateUrl: './customer-list.html',
   styleUrl: './customer-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -143,6 +155,18 @@ export class CustomerList {
   protected onTextFilter(field: TextFilter, event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.textDraft.update((text) => ({ ...text, [field]: value }));
+  }
+
+  protected readonly birthDateValue = computed(() => {
+    const birthDate = this.filters().birthDate;
+    return birthDate ? fromIsoDate(birthDate) : null;
+  });
+
+  // Μία ημερομηνία· κενό πεδίο (ή άκυρο κείμενο) = χωρίς φίλτρο.
+  protected onBirthDateChange(date: Date | null) {
+    const birthDate = date ? toIsoDate(date) : undefined;
+    if (birthDate === this.filters().birthDate) return;
+    this.filtersChange.emit({ ...this.filters(), birthDate });
   }
 
   protected activeOption(): ActiveOption {

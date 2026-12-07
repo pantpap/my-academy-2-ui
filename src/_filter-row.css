@@ -36,6 +36,34 @@
 }
 
 .filter-row .filter-control:focus,
+.filter-row .filter-control:focus-within,
 .filter-row .filter-control[aria-expanded='true'] {
   border-color: var(--mat-sys-primary);
+}
+
+/* Φίλτρο ημερομηνίας: το πλαίσιο είναι το div· μέσα του το input και το κουμπί του
+   ημερολογίου, μικρότερο ώστε να χωρά στα 32px. */
+.filter-row .date-filter {
+  padding-right: 0;
+}
+
+.filter-row .date-filter input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.filter-row .date-filter .mat-datepicker-toggle {
+  --mat-icon-button-state-layer-size: 30px;
+  --mat-icon-button-icon-size: 20px;
+}
+
+.filter-row .date-filter .mat-datepicker-toggle .mat-mdc-icon-button {
+  padding: 5px;
 }
