@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
 import { Header } from './header';
 import { ThemeService } from '../../../core/services/theme/theme.service';
@@ -32,9 +33,11 @@ describe('Header', () => {
   let fixture: ComponentFixture<Header>;
   let themeService: ThemeService;
   let languageService: LanguageService;
+  let narrow$: BehaviorSubject<BreakpointState>;
 
   beforeEach(async () => {
     localStorage.clear();
+    narrow$ = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
     await TestBed.configureTestingModule({
       imports: [
         Header,
@@ -46,7 +49,10 @@ describe('Header', () => {
           },
         }),
       ],
-      providers: [{ provide: Subscriptions, useValue: { getOwn: () => of(PAID) } }],
+      providers: [
+        { provide: Subscriptions, useValue: { getOwn: () => of(PAID) } },
+        { provide: BreakpointObserver, useValue: { observe: () => narrow$ } },
+      ],
     }).compileComponents();
 
     themeService = TestBed.inject(ThemeService);
@@ -121,6 +127,20 @@ describe('Header', () => {
       await fixture.whenStable();
 
       expect(burger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    // SPEC-fixed-sidebar-scroll.md: κάτω από 1131px το aria-expanded δείχνει το overlay.
+    it('reports aria-expanded for the overlay sidebar in a narrow window', async () => {
+      narrow$.next({ matches: true, breakpoints: {} });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+
+      burger().click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(burger().getAttribute('aria-expanded')).toBe('true');
     });
   });
 });
