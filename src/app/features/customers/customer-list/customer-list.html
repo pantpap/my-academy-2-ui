@@ -6,24 +6,27 @@
     <mat-progress-bar mode="indeterminate" />
   }
 </div>
-<table mat-table [dataSource]="data" matSort (matSortChange)="onSortChange($event)" class="mat-elevation-z8" *transloco="let translate">
+<!-- contain-inline-size + table-fixed, όπως στο dashboard: τα φίλτρα στενεύουν με τις
+     στήλες αντί να φαρδύνουν τον πίνακα και τη σελίδα. -->
+<div class="contain-inline-size" *transloco="let translate">
+<table mat-table [dataSource]="data" matSort (matSortChange)="onSortChange($event)" class="mat-elevation-z8 w-full! table-fixed!">
   <ng-container matColumnDef="name">
     <th mat-header-cell *matHeaderCellDef> {{translate('table.name')}} </th>
     <td mat-cell *matCellDef="let element"> {{element.firstName}} {{element.lastName}} </td>
   </ng-container>
 
   <ng-container matColumnDef="birthDate">
-    <th mat-header-cell *matHeaderCellDef> {{ translate('table.birthDate') }} </th>
+    <th mat-header-cell *matHeaderCellDef class="w-40"> {{ translate('table.birthDate') }} </th>
     <td mat-cell *matCellDef="let element"> {{element.birthDate | date:'dd/MM/yyyy'}} </td>
   </ng-container>
 
   <ng-container matColumnDef="phone">
-    <th mat-header-cell *matHeaderCellDef> {{ translate('table.contact') }} </th>
+    <th mat-header-cell *matHeaderCellDef class="w-40"> {{ translate('table.contact') }} </th>
     <td mat-cell *matCellDef="let element"> {{element.phone}} </td>
   </ng-container>
 
   <ng-container matColumnDef="gender">
-    <th mat-header-cell *matHeaderCellDef> {{ translate('table.gender') }} </th>
+    <th mat-header-cell *matHeaderCellDef class="w-32"> {{ translate('table.gender') }} </th>
     <td mat-cell *matCellDef="let element"> {{ translate(genderLabelKey(element.gender)) }} </td>
   </ng-container>
 
@@ -36,7 +39,7 @@
     </td>
   </ng-container>
   <ng-container matColumnDef="active">
-    <th mat-header-cell *matHeaderCellDef mat-sort-header> {{translate('table.active')}} </th>
+    <th mat-header-cell *matHeaderCellDef mat-sort-header class="w-32"> {{translate('table.active')}} </th>
     <td mat-cell *matCellDef="let element">
       @if(element.active){
         <mat-icon aria-hidden="false" aria-label="active customer" fontIcon="check_circle" class="text-green-500!"></mat-icon>
@@ -47,7 +50,7 @@
   </ng-container>
 
   <ng-container matColumnDef="paymentStatus">
-    <th mat-header-cell *matHeaderCellDef> {{translate('table.paymentStatus')}} </th>
+    <th mat-header-cell *matHeaderCellDef class="w-36"> {{translate('table.paymentStatus')}} </th>
     <td mat-cell *matCellDef="let element">
       @if (!element.owes) {
         <span class="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
@@ -62,7 +65,7 @@
   </ng-container>
 
   <ng-container matColumnDef="actions">
-    <th mat-header-cell *matHeaderCellDef>  </th>
+    <th mat-header-cell *matHeaderCellDef class="w-20">  </th>
     <td mat-cell *matCellDef="let customer">
       <mat-icon
         aria-hidden="false"
@@ -76,8 +79,115 @@
     </td>
   </ng-container>
 
-  <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+  <!-- Δεύτερη γραμμή κεφαλίδας: τα φίλτρα (SPEC-customer-list-filters.md). Χωρίς label
+       ή placeholder· το aria-label είναι το όνομα της στήλης. -->
+  <ng-container matColumnDef="name-filter">
+    <th mat-header-cell *matHeaderCellDef>
+      <input
+        type="text"
+        class="filter-control"
+        data-testid="filter-name"
+        [attr.aria-label]="translate('table.name')"
+        [value]="textDraft().name"
+        (input)="onTextFilter('name', $event)"
+      />
+    </th>
+  </ng-container>
+
+  <ng-container matColumnDef="birthDate-filter">
+    <th mat-header-cell *matHeaderCellDef></th>
+  </ng-container>
+
+  <ng-container matColumnDef="gender-filter">
+    <th mat-header-cell *matHeaderCellDef>
+      <mat-select
+        class="filter-control"
+        data-testid="filter-gender"
+        [aria-label]="translate('table.gender')"
+        [value]="filters().gender ?? 'all'"
+        (selectionChange)="onGenderChange($event.value)"
+      >
+        <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
+        @for (gender of genders; track gender) {
+          <mat-option [value]="gender">{{ translate(genderLabelKey(gender)) }}</mat-option>
+        }
+      </mat-select>
+    </th>
+  </ng-container>
+
+  <ng-container matColumnDef="phone-filter">
+    <th mat-header-cell *matHeaderCellDef>
+      <input
+        type="text"
+        class="filter-control"
+        data-testid="filter-phone"
+        [attr.aria-label]="translate('table.contact')"
+        [value]="textDraft().phone"
+        (input)="onTextFilter('phone', $event)"
+      />
+    </th>
+  </ng-container>
+
+  <ng-container matColumnDef="sport-filter">
+    <th mat-header-cell *matHeaderCellDef>
+      <input
+        type="text"
+        class="filter-control"
+        data-testid="filter-sport"
+        [attr.aria-label]="translate('table.sport')"
+        [value]="textDraft().sport"
+        (input)="onTextFilter('sport', $event)"
+      />
+    </th>
+  </ng-container>
+
+  <ng-container matColumnDef="active-filter">
+    <th mat-header-cell *matHeaderCellDef>
+      <mat-select
+        class="filter-control"
+        data-testid="filter-active"
+        [aria-label]="translate('table.active')"
+        [value]="activeOption()"
+        (selectionChange)="onActiveChange($event.value)"
+      >
+        <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
+        <mat-option value="active">{{ translate('dashboard.active') }}</mat-option>
+        <mat-option value="inactive">{{ translate('dashboard.inactive') }}</mat-option>
+      </mat-select>
+    </th>
+  </ng-container>
+
+  <ng-container matColumnDef="paymentStatus-filter">
+    <th mat-header-cell *matHeaderCellDef>
+      <mat-select
+        class="filter-control"
+        data-testid="filter-payment-status"
+        [aria-label]="translate('table.paymentStatus')"
+        [value]="filters().paymentStatus ?? 'all'"
+        (selectionChange)="onPaymentStatusChange($event.value)"
+      >
+        <mat-option value="all">{{ translate('dashboard.filterAll') }}</mat-option>
+        <mat-option value="paid">{{ translate('table.paid') }}</mat-option>
+        <mat-option value="unpaid">{{ translate('table.unpaid') }}</mat-option>
+      </mat-select>
+    </th>
+  </ng-container>
+
+  <ng-container matColumnDef="actions-filter">
+    <th mat-header-cell *matHeaderCellDef></th>
+  </ng-container>
+
+  <tr mat-header-row class="title-row" *matHeaderRowDef="displayedColumns"></tr>
+  <tr mat-header-row class="filter-row" data-testid="filter-row" *matHeaderRowDef="filterColumns"></tr>
   <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+  <tr class="mat-mdc-row" *matNoDataRow>
+    <td class="mat-mdc-cell" data-testid="no-data" [attr.colspan]="displayedColumns.length">
+      @if (!dataSourceResourceValue().isLoading()) {
+        {{ translate('common.noData') }}
+      }
+    </td>
+  </tr>
 </table>
 <mat-paginator
   [length]="meta?.itemCount ?? 0"
@@ -86,5 +196,6 @@
   [pageSizeOptions]="pageSizeOptions"
   (page)="pageChange.emit($event)"
 />
+</div>
 
 

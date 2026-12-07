@@ -5,9 +5,11 @@ import { provideRouter } from '@angular/router';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 
 import { CustomerList } from './customer-list';
-import { Customer, CustomersPagedResponse } from '../../../common/interfaces/customer';
+import { Customer, CustomerFilters, CustomersPagedResponse } from '../../../common/interfaces/customer';
 
 function fakeResource(value: CustomersPagedResponse | undefined, loading = false) {
   return {
@@ -61,7 +63,22 @@ describe('CustomerList', () => {
         CustomerList,
         TranslocoTestingModule.forRoot({
           langs: {
-            en: { gender: { male: 'Male', female: 'Female' }, table: { paid: 'Paid', unpaid: 'Unpaid' } },
+            en: {
+              gender: { male: 'Male', female: 'Female' },
+              table: {
+                name: 'Name',
+                birthDate: 'Birth date',
+                gender: 'Gender',
+                contact: 'Contact',
+                sport: 'Sport',
+                active: 'Active',
+                paymentStatus: 'This month',
+                paid: 'Paid',
+                unpaid: 'Unpaid',
+              },
+              dashboard: { filterAll: 'All', active: 'Active', inactive: 'Inactive' },
+              common: { noData: 'No data available' },
+            },
             el: { gender: { male: 'Άρρεν', female: 'Θήλυ' } },
           },
           translocoConfig: { availableLangs: ['en', 'el'], defaultLang: 'en' },
@@ -151,5 +168,182 @@ describe('CustomerList', () => {
       fixture.nativeElement.querySelectorAll('td.mat-column-paymentStatus') as NodeListOf<HTMLElement>,
     ).map((cell) => cell.textContent?.trim());
     expect(chips).toEqual(['Paid', 'Unpaid']);
+  });
+
+  // SPEC-customer-list-filters.md: η γραμμή φίλτρων κάτω από τα ονόματα των στηλών.
+  describe('filter row', () => {
+    const filterRow = () => fixture.nativeElement.querySelector('[data-testid="filter-row"]') as HTMLElement | null;
+    const control = (testId: string) => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+    const select = (testId: string) =>
+      TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `[data-testid="${testId}"]` }));
+
+    let emitted: CustomerFilters[];
+
+    async function render(filters: CustomerFilters = {}, value: CustomersPagedResponse | undefined = withGenders) {
+      emitted = [];
+      component.filtersChange.subscribe((change) => emitted.push(change));
+      fixture.componentRef.setInput('filters', filters);
+      await setup(value);
+    }
+
+    it('sits in a second header row with one control per column, named after it', async () => {
+      await render();
+
+      const cells = Array.from(filterRow()!.querySelectorAll('th'));
+      expect(cells.map((cell) => cell.querySelector('[data-testid]')?.getAttribute('data-testid') ?? null)).toEqual([
+        'filter-name',
+        null, // Birth date (T15)
+        'filter-gender',
+        'filter-phone',
+        'filter-sport',
+        'filter-active',
+        'filter-payment-status',
+        null, // Actions
+      ]);
+      const labels = Array.from(filterRow()!.querySelectorAll('[data-testid^="filter-"]')).map((el) =>
+        el.getAttribute('aria-label'),
+      );
+      expect(labels).toEqual(['Name', 'Gender', 'Contact', 'Sport', 'Active', 'This month']);
+    });
+
+    it('shows the values it receives', async () => {
+      await render({ name: 'Νίκος', phone: '69', gender: 'Άρρεν', active: false, paymentStatus: 'paid' });
+
+      expect((control('filter-name') as HTMLInputElement).value).toBe('Νίκος');
+      expect((control('filter-phone') as HTMLInputElement).value).toBe('69');
+      expect(await (await select('filter-gender')).getValueText()).toBe('Male');
+      expect(await (await select('filter-active')).getValueText()).toBe('Inactive');
+      expect(await (await select('filter-payment-status')).getValueText()).toBe('Paid');
+    });
+
+    it('shows All in every dropdown when there are no filters', async () => {
+      await render();
+
+      for (const testId of ['filter-gender', 'filter-active', 'filter-payment-status']) {
+        expect(await (await select(testId)).getValueText()).toBe('All');
+      }
+    });
+
+    it.each([
+      ['filter-gender', 'Female', { gender: 'Θήλυ' }],
+      ['filter-active', 'Active', { active: true }],
+      ['filter-active', 'Inactive', { active: false }],
+      ['filter-payment-status', 'Unpaid', { paymentStatus: 'unpaid' }],
+    ] as const)('%s → %s emits the change, keeping the other filters', async (testId, option, change) => {
+      await render({ name: 'Νίκος' });
+
+      const harness = await select(testId);
+      await harness.open();
+      await harness.clickOptions({ text: option });
+
+      expect(emitted).toEqual([{ name: 'Νίκος', ...change }]);
+    });
+
+    it('All removes that filter', async () => {
+      await render({ gender: 'Θήλυ', paymentStatus: 'unpaid' });
+
+      const harness = await select('filter-gender');
+      await harness.open();
+      await harness.clickOptions({ text: 'All' });
+
+      expect(emitted).toEqual([{ paymentStatus: 'unpaid' }]);
+    });
+
+    it('shows the no-data text when nothing matches', async () => {
+      await render({ name: 'κανένας' }, { data: [], meta: secondPage.meta });
+
+      expect(control('no-data').textContent?.trim()).toBe('No data available');
+      expect(filterRow()).not.toBeNull();
+    });
+
+    describe('text filters', () => {
+      // Το debounce ξεκινά timer στην πρώτη τιμή, άρα τα fake timers μπαίνουν πριν
+      // δημιουργηθεί το component.
+      beforeEach(() => {
+        vi.useFakeTimers();
+        fixture.destroy();
+        fixture = TestBed.createComponent(CustomerList);
+        component = fixture.componentInstance;
+      });
+
+      afterEach(() => vi.useRealTimers());
+
+      function type(testId: string, value: string) {
+        const input = control(testId) as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        TestBed.tick();
+      }
+
+      async function renderNow(filters: CustomerFilters = {}) {
+        emitted = [];
+        component.filtersChange.subscribe((change) => emitted.push(change));
+        fixture.componentRef.setInput('dataSourceResourceValue', fakeResource(withGenders));
+        fixture.componentRef.setInput('filters', filters);
+        fixture.detectChanges();
+        vi.advanceTimersByTime(1000);
+        TestBed.tick();
+      }
+
+      it.each([
+        ['filter-name', 'name'],
+        ['filter-phone', 'phone'],
+        ['filter-sport', 'sport'],
+      ])('%s is sent 300 ms after the last keystroke, trimmed', async (testId, key) => {
+        await renderNow({ gender: 'Θήλυ' });
+
+        type(testId, 'Μα');
+        vi.advanceTimersByTime(200);
+        type(testId, '  Μαρ ');
+        vi.advanceTimersByTime(299);
+        TestBed.tick();
+        expect(emitted).toEqual([]);
+
+        vi.advanceTimersByTime(1);
+        TestBed.tick();
+        expect(emitted).toEqual([{ gender: 'Θήλυ', [key]: 'Μαρ' }]);
+      });
+
+      it('does not emit on load, nor when the text only differs in spaces', async () => {
+        await renderNow({ name: 'Μαρία' });
+        type('filter-name', 'Μαρία ');
+        vi.advanceTimersByTime(1000);
+        TestBed.tick();
+
+        expect(emitted).toEqual([]);
+      });
+
+      it('clearing a text filter removes it', async () => {
+        await renderNow({ name: 'Μαρία', active: true });
+        type('filter-name', '');
+        vi.advanceTimersByTime(300);
+        TestBed.tick();
+
+        expect(emitted).toEqual([{ active: true }]);
+      });
+
+      it('keeps what the user typed when the URL catches up with an earlier value', async () => {
+        await renderNow();
+        type('filter-name', 'Μαρ');
+        vi.advanceTimersByTime(300);
+        TestBed.tick();
+        type('filter-name', 'Μαρία');
+
+        // Το URL φτάνει με την προηγούμενη τιμή (ό,τι στείλαμε).
+        fixture.componentRef.setInput('filters', { name: 'Μαρ' });
+        fixture.detectChanges();
+
+        expect((control('filter-name') as HTMLInputElement).value).toBe('Μαρία');
+      });
+
+      it('takes the URL value when it changes from outside', async () => {
+        await renderNow({ name: 'Μαρία' });
+
+        fixture.componentRef.setInput('filters', { name: 'Νίκος' });
+        fixture.detectChanges();
+
+        expect((control('filter-name') as HTMLInputElement).value).toBe('Νίκος');
+      });
+    });
   });
 });
