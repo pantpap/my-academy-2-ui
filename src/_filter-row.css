@@ -1,0 +1,41 @@
+/* Γραμμή φίλτρων κάτω από τα ονόματα των στηλών, κοινή για όλους τους πίνακες
+   (SPEC-organization-dashboard.md «Filter row», SPEC-customer-list-filters.md).
+   Οι κανόνες ήταν στο owing-athletes-table.css. Εδώ είναι global, άρα κάθε επιλογέας
+   κρατά τουλάχιστον δύο κλάσεις: αλλιώς τα styles του Material (μία κλάση, φορτώνονται
+   αργότερα) θα κέρδιζαν. */
+
+/* Η γραμμή ανάμεσα σε τίτλους και φίλτρα φεύγει· μένει μόνο αυτή κάτω από τα φίλτρα. */
+.mat-mdc-header-row.title-row th {
+  border-bottom-width: 0;
+}
+
+.mat-mdc-header-row.filter-row {
+  height: auto;
+}
+
+.mat-mdc-header-row.filter-row th {
+  padding-bottom: 8px;
+  /* Ίδιο χρώμα με τις γραμμές των rows, πιο παχιά. */
+  border-bottom: 2px solid var(--mat-table-row-item-outline-color, var(--mat-sys-outline));
+}
+
+/* Ίδια εμφάνιση για τα text inputs και τα mat-select. */
+.filter-row .filter-control {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  outline: none;
+}
+
+.filter-row .filter-control:focus,
+.filter-row .filter-control[aria-expanded='true'] {
+  border-color: var(--mat-sys-primary);
+}

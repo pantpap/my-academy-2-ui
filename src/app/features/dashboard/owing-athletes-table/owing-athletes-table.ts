@@ -94,7 +94,6 @@ const sameText = (a: TextFilters, b: TextFilters) =>
     Skeleton,
   ],
   templateUrl: './owing-athletes-table.html',
-  styleUrl: './owing-athletes-table.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OwingAthletesTable {
