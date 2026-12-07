@@ -50,7 +50,11 @@
 
       <mat-form-field>
         <mat-label>{{ translate('customerDetails.genderLabel') }}</mat-label>
-        <input matInput [formField]="customerForm.gender" />
+        <mat-select data-testid="gender" [formField]="customerForm.gender">
+          @for (gender of genders; track gender) {
+            <mat-option [value]="gender">{{ translate(genderLabelKey(gender)) }}</mat-option>
+          }
+        </mat-select>
         @if (hasError(customerForm.gender().errors(), 'required')) {
           <mat-error>{{ translate('customerDetails.genderRequired') }}</mat-error>
         }

@@ -9,6 +9,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Customer as CustomerService } from '../../../shared/services/customer/customer';
 import { Customer as CustomerModel } from '../../../common/interfaces/customer';
 import { CustomerFormDialog } from '../customer-form-dialog/customer-form-dialog';
+import { genderLabelKey } from '../../../common/utils/athlete-gender';
 
 @Component({
   selector: 'app-customer-details',
@@ -38,6 +39,12 @@ export class CustomerDetails {
     params: () => this.routeId(),
     stream: ({ params: customerId }) =>
       customerId === undefined ? EMPTY : this.customerService.getCustomer(customerId),
+  });
+
+  // Κλειδί i18n της ετικέτας φύλου (Male/Female, Άρρεν/Θήλυ).
+  protected readonly genderLabel = computed(() => {
+    const customer = this.customerDetailsResource.value();
+    return customer ? genderLabelKey(customer.gender) : null;
   });
 
   protected openEditDialog() {

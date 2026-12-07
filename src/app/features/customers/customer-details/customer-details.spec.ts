@@ -37,6 +37,7 @@ const en = {
     activeLabel: 'Active',
     inactiveSince: 'Inactive since {{date}}',
   },
+  gender: { male: 'Male', female: 'Female' },
 };
 
 const existingCustomer: CustomerModel = {
@@ -44,7 +45,7 @@ const existingCustomer: CustomerModel = {
   firstName: 'Jane',
   lastName: 'Doe',
   birthDate: '2000-01-01',
-  gender: 'female',
+  gender: 'Θήλυ',
   phone: '+30 6912345678',
   sportNames: [],
   sports: [],
@@ -118,6 +119,16 @@ describe('CustomerDetails', () => {
       height: '650px',
       data: { customer: existingCustomer },
     });
+  });
+
+  it('shows the gender label of the loaded customer', async () => {
+    fixture.componentRef.setInput('id', '1');
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:3000/athletes/1').flush(existingCustomer);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Female');
+    expect(fixture.nativeElement.textContent).not.toContain('Θήλυ');
   });
 
   it('should not render the edit button while the customer is still loading', () => {

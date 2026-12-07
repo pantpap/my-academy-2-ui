@@ -3,6 +3,7 @@ import { Http } from '../../../core/services/http/http';
 import { ATHLETES_API } from '../../../common/constants/endpoints';
 import { Customer as CustomerModel, CustomersPagedResponse } from '../../../common/interfaces/customer';
 import { Session } from '../../../core/services/session/session';
+import { AthleteGender } from '../../../common/utils/athlete-gender';
 
 // Μία γραμμή περιόδου αθλήματος στο payload. Χωρίς `id`: νέα περίοδος. Με
 // `id`: ενημέρωση υπάρχουσας. Το `startDate` λείπει μόνο στο create, όπου
@@ -18,7 +19,7 @@ export interface CustomerPayload {
   firstName: string;
   lastName: string;
   birthDate: string;
-  gender: string;
+  gender: AthleteGender;
   phone: string;
   street: string;
   city: string;

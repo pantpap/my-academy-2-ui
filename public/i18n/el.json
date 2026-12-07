@@ -46,6 +46,10 @@
     "unpaid": "Απλήρωτο",
     "active": "Ενεργός"
   },
+  "gender": {
+    "male": "Άρρεν",
+    "female": "Θήλυ"
+  },
   "customerDetails": {
     "createTitle": "Νέος Πελάτης",
     "editTitle": "Επεξεργασία Πελάτη",

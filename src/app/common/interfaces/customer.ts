@@ -1,4 +1,5 @@
 import { BaseResponse } from './base-response';
+import { AthleteGender } from '../utils/athlete-gender';
 
 export interface EnrollmentPeriod {
   id: number;
@@ -13,7 +14,7 @@ export interface Customer {
   firstName: string;
   lastName: string;
   birthDate: string;
-  gender: string;
+  gender: AthleteGender;
   phone: string;
   street?: string | null;
   city?: string | null;

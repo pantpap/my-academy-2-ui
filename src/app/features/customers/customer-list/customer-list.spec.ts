@@ -4,10 +4,10 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 
 import { CustomerList } from './customer-list';
-import { CustomersPagedResponse } from '../../../common/interfaces/customer';
+import { Customer, CustomersPagedResponse } from '../../../common/interfaces/customer';
 
 function fakeResource(value: CustomersPagedResponse | undefined, loading = false) {
   return {
@@ -19,6 +19,29 @@ function fakeResource(value: CustomersPagedResponse | undefined, loading = false
 const secondPage: CustomersPagedResponse = {
   data: [],
   meta: { page: 2, take: 25, itemCount: 42, pageCount: 2, hasPreviousPage: true, hasNextPage: false },
+};
+
+function athlete(id: number, gender: Customer['gender']): Customer {
+  return {
+    id,
+    firstName: `First${id}`,
+    lastName: `Last${id}`,
+    birthDate: '2010-01-01',
+    gender,
+    phone: '6900000000',
+    sportNames: [],
+    sports: [],
+    paidUntil: null,
+    registrationDate: '2026-09-01',
+    active: true,
+    inactiveSince: null,
+    enrollments: [],
+  };
+}
+
+const withGenders: CustomersPagedResponse = {
+  data: [athlete(1, 'Άρρεν'), athlete(2, 'Θήλυ')],
+  meta: { page: 1, take: 10, itemCount: 2, pageCount: 1, hasPreviousPage: false, hasNextPage: false },
 };
 
 describe('CustomerList', () => {
@@ -33,7 +56,16 @@ describe('CustomerList', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CustomerList, TranslocoTestingModule.forRoot({ langs: { en: {} } })],
+      imports: [
+        CustomerList,
+        TranslocoTestingModule.forRoot({
+          langs: {
+            en: { gender: { male: 'Male', female: 'Female' } },
+            el: { gender: { male: 'Άρρεν', female: 'Θήλυ' } },
+          },
+          translocoConfig: { availableLangs: ['en', 'el'], defaultLang: 'en' },
+        }),
+      ],
       providers: [provideRouter([])],
     }).compileComponents();
 
@@ -86,5 +118,24 @@ describe('CustomerList', () => {
     await setup(secondPage, false);
 
     expect(fixture.debugElement.query(By.directive(MatProgressBar))).toBeNull();
+  });
+
+  // SPEC-customer-list-filters.md: η στήλη Φύλο δείχνει τη μεταφρασμένη ετικέτα.
+  describe('gender column', () => {
+    const genderCells = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('td.mat-column-gender') as NodeListOf<HTMLElement>).map(
+        (cell) => cell.textContent?.trim(),
+      );
+
+    it('shows Male / Female in English', async () => {
+      await setup(withGenders);
+      expect(genderCells()).toEqual(['Male', 'Female']);
+    });
+
+    it('shows Άρρεν / Θήλυ in Greek', async () => {
+      TestBed.inject(TranslocoService).setActiveLang('el');
+      await setup(withGenders);
+      expect(genderCells()).toEqual(['Άρρεν', 'Θήλυ']);
+    });
   });
 });

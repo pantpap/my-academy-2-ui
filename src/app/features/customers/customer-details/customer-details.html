@@ -32,7 +32,7 @@
                   }
                 </div>
                 <p class="mat-body-medium text-(--mat-sys-on-surface-variant)">
-                  {{ customerDetailsResource.value()?.gender }}
+                  {{ genderLabel() ? translate(genderLabel()!) : '' }}
                 </p>
               </div>
             </div>
@@ -58,7 +58,7 @@
             </div>
             <div>
               <p class="mat-body-small text-(--mat-sys-on-surface-variant)">{{ translate('customerDetails.genderLabel') }}</p>
-              <p class="font-medium">{{ customerDetailsResource.value()?.gender }}</p>
+              <p class="font-medium">{{ genderLabel() ? translate(genderLabel()!) : '' }}</p>
             </div>
             <div>
               <p class="mat-body-small text-(--mat-sys-on-surface-variant)">{{ translate('customerDetails.phoneLabel') }}</p>

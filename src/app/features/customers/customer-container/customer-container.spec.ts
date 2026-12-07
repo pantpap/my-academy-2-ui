@@ -19,7 +19,7 @@ const createdCustomer: CustomerModel = {
   firstName: 'Jane',
   lastName: 'Doe',
   birthDate: '2000-01-01',
-  gender: 'female',
+  gender: 'Θήλυ',
   phone: '+30 6912345678',
   sportNames: [],
   sports: [],

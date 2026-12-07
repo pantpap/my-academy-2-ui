@@ -12,6 +12,7 @@ import { DatePipe } from '@angular/common';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
+import { genderLabelKey } from '../../../common/utils/athlete-gender';
 
 @Component({
   selector: 'app-customer-list',
@@ -49,6 +50,8 @@ export class CustomerList {
   readonly pageChange = output<PageEvent>();
 
   readonly pageSizeOptions = [10, 25, 50];
+
+  protected readonly genderLabelKey = genderLabelKey;
 
   readonly paidStatusByAthleteId = computed(() =>
     buildPaidStatusMap(this.rosterStatusResourceValue()?.value()),

@@ -4,6 +4,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { submit } from '@angular/forms/signals';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 
 import { CustomerFormDialog, CustomerFormDialogData } from './customer-form-dialog';
 import { Customer } from '../../../common/interfaces/customer';
@@ -31,6 +33,7 @@ const en = {
     lastNameRequired: 'Last name is required',
     birthDateLabel: 'Date of Birth',
     genderLabel: 'Gender',
+    genderRequired: 'Gender is required',
     phoneLabel: 'Phone',
     streetLabel: 'Street',
     cityLabel: 'City',
@@ -54,6 +57,7 @@ const en = {
     overlappingPeriods: 'This overlaps with another period for the same sport',
     sportsLabel: 'Sports',
   },
+  gender: { male: 'Male', female: 'Female' },
 };
 
 const existingCustomer: Customer = {
@@ -61,7 +65,7 @@ const existingCustomer: Customer = {
   firstName: 'Jane',
   lastName: 'Doe',
   birthDate: '2000-01-01',
-  gender: 'female',
+  gender: 'Θήλυ',
   phone: '+30 6912345678',
   street: 'Main St 1',
   city: 'Athens',
@@ -121,13 +125,12 @@ async function createFixture(
 }
 
 // Angular disallows a plain `name` attribute on elements bound via [formField] (NG8022), so
-// fields are located by their fixed rendered order instead: firstName, lastName, birthDate,
-// gender, phone (matches the "renders exactly five form fields" ordering below).
+// inputs are located by their fixed rendered order instead. Gender is a mat-select, not an
+// input, so it is not in this list (see genderSelect).
 const FIELD_ORDER = [
   'firstName',
   'lastName',
   'birthDate',
-  'gender',
   'phone',
   'street',
   'city',
@@ -141,6 +144,12 @@ function inputByName(
 ): HTMLInputElement {
   const inputs = fixture.nativeElement.querySelectorAll('mat-form-field input') as NodeListOf<HTMLInputElement>;
   return inputs[FIELD_ORDER.indexOf(name)];
+}
+
+function genderSelect(fixture: ComponentFixture<CustomerFormDialog>): Promise<MatSelectHarness> {
+  return TestbedHarnessEnvironment.loader(fixture).getHarness(
+    MatSelectHarness.with({ selector: '[data-testid="gender"]' }),
+  );
 }
 
 function todayAtMidnight(): Date {
@@ -199,7 +208,7 @@ describe('CustomerFormDialog', () => {
       const fixture = await createFixture({ customer: existingCustomer });
       expect(inputByName(fixture, 'firstName').value).toBe('Jane');
       expect(inputByName(fixture, 'lastName').value).toBe('Doe');
-      expect(inputByName(fixture, 'gender').value).toBe('female');
+      expect(await (await genderSelect(fixture)).getValueText()).toBe('Female');
       expect(inputByName(fixture, 'phone').value).toBe('+30 6912345678');
     });
 
@@ -250,6 +259,56 @@ describe('CustomerFormDialog', () => {
     });
   });
 
+  // SPEC-customer-list-filters.md: το φύλο είναι υποχρεωτική επιλογή ανάμεσα σε Άρρεν/Θήλυ.
+  describe('gender', () => {
+    it('is a select with the two values, labelled in the current language', async () => {
+      const fixture = await createFixture({});
+      const select = await genderSelect(fixture);
+      await select.open();
+      const options = await select.getOptions();
+      expect(await Promise.all(options.map((option) => option.getText()))).toEqual(['Male', 'Female']);
+    });
+
+    it('stores the chosen value and sends it in the payload', async () => {
+      const createCustomer = vi.fn(() => of(existingCustomer));
+      const fixture = await createFixture({}, { createCustomer });
+      fixture.componentInstance['model'].update((m) => ({
+        ...m,
+        firstName: 'Alex',
+        lastName: 'Smith',
+        birthDate: new Date('1990-05-05'),
+        phone: '+30 6911111111',
+      }));
+
+      const select = await genderSelect(fixture);
+      await select.open();
+      await select.clickOptions({ text: 'Male' });
+      expect(fixture.componentInstance['model']().gender).toBe('Άρρεν');
+
+      await submit(fixture.componentInstance['customerForm']);
+      expect(createCustomer).toHaveBeenCalledWith(expect.objectContaining({ gender: 'Άρρεν' }));
+    });
+
+    it('is required: without it the form is not sent and shows the error', async () => {
+      const createCustomer = vi.fn(() => of(existingCustomer));
+      const fixture = await createFixture({}, { createCustomer });
+      fixture.componentInstance['model'].update((m) => ({
+        ...m,
+        firstName: 'Alex',
+        lastName: 'Smith',
+        birthDate: new Date('1990-05-05'),
+        phone: '+30 6911111111',
+      }));
+
+      const result = await submit(fixture.componentInstance['customerForm']);
+      fixture.detectChanges();
+
+      expect(result).toBe(false);
+      expect(createCustomer).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('Gender is required');
+    });
+  });
+
   describe('active toggle', () => {
     it('defaults to active in create mode and is included in the payload', async () => {
       const createCustomer = vi.fn(() => of(existingCustomer));
@@ -260,7 +319,7 @@ describe('CustomerFormDialog', () => {
         firstName: 'Alex',
         lastName: 'Smith',
         birthDate: new Date('1990-05-05'),
-        gender: 'male',
+        gender: 'Άρρεν',
         phone: '+30 6911111111',
       }));
 
@@ -326,7 +385,7 @@ describe('CustomerFormDialog', () => {
         firstName: 'Alex',
         lastName: 'Smith',
         birthDate: new Date('1990-05-05'),
-        gender: 'male',
+        gender: 'Άρρεν',
         phone: '+30 6911111111',
       }));
       fixture.componentInstance['onSportIdsChange']({ value: [1] } as any);
@@ -570,7 +629,7 @@ describe('CustomerFormDialog', () => {
         expect.objectContaining({
           firstName: 'Jane',
           lastName: 'Doe',
-          gender: 'female',
+          gender: 'Θήλυ',
           phone: '+30 6999999999',
           birthDate: '2000-01-01',
         }),
@@ -644,7 +703,7 @@ describe('CustomerFormDialog', () => {
       firstName: 'Alex',
       lastName: 'Smith',
       birthDate: '1990-05-05',
-      gender: 'male',
+      gender: 'Άρρεν',
       phone: '+30 6911111111',
       sportNames: [],
       sports: [],
@@ -660,7 +719,8 @@ describe('CustomerFormDialog', () => {
 
       expect(inputByName(fixture, 'firstName').value).toBe('');
       expect(inputByName(fixture, 'lastName').value).toBe('');
-      expect(inputByName(fixture, 'gender').value).toBe('');
+      expect(fixture.componentInstance['model']().gender).toBe('');
+      expect(await (await genderSelect(fixture)).getValueText()).toBe('');
       expect(inputByName(fixture, 'phone').value).toBe('');
       expect(inputByName(fixture, 'street').value).toBe('');
       expect(inputByName(fixture, 'city').value).toBe('');
@@ -681,7 +741,7 @@ describe('CustomerFormDialog', () => {
         firstName: 'Alex',
         lastName: 'Smith',
         birthDate: new Date('1990-05-05'),
-        gender: 'male',
+        gender: 'Άρρεν',
         phone: '+30 6911111111',
         street: 'Second Ave 2',
         city: 'Patras',
@@ -696,7 +756,7 @@ describe('CustomerFormDialog', () => {
         expect.objectContaining({
           firstName: 'Alex',
           lastName: 'Smith',
-          gender: 'male',
+          gender: 'Άρρεν',
           phone: '+30 6911111111',
           birthDate: '1990-05-05',
           street: 'Second Ave 2',
@@ -731,7 +791,7 @@ describe('CustomerFormDialog', () => {
         firstName: 'Alex',
         lastName: 'Smith',
         birthDate: new Date('1990-05-05'),
-        gender: 'male',
+        gender: 'Άρρεν',
         phone: '+30 6911111111',
         street: '',
         city: '',

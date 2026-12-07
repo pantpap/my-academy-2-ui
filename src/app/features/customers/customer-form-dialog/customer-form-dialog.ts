@@ -26,6 +26,7 @@ import {
   CustomerPayload,
 } from '../../../shared/services/customer/customer';
 import { Sports as SportsService } from '../../../shared/services/sports/sports';
+import { ATHLETE_GENDERS, AthleteGender, genderLabelKey } from '../../../common/utils/athlete-gender';
 
 export interface CustomerFormDialogData {
   customer?: CustomerModel;
@@ -35,7 +36,8 @@ interface CustomerFormModel {
   firstName: string;
   lastName: string;
   birthDate: Date | null;
-  gender: string;
+  // '' μέχρι να διαλέξει ο χρήστης· το required δεν αφήνει να σταλεί έτσι.
+  gender: AthleteGender | '';
   phone: string;
   street: string;
   city: string;
@@ -233,6 +235,8 @@ export class CustomerFormDialog {
   private readonly dialogRef = inject(MatDialogRef<CustomerFormDialog, CustomerModel>);
 
   protected readonly isEditMode = !!this.data?.customer;
+  protected readonly genders = ATHLETE_GENDERS;
+  protected readonly genderLabelKey = genderLabelKey;
   protected readonly paidUntil = this.data?.customer?.paidUntil ?? null;
   protected readonly inactiveSince = this.data?.customer?.inactiveSince ?? null;
   protected readonly registrationDateDisplay = this.data?.customer?.registrationDate ?? null;
@@ -336,7 +340,6 @@ export class CustomerFormDialog {
       required(customer.birthDate);
 
       required(customer.gender);
-      maxLength(customer.gender, 30);
 
       required(customer.phone);
       pattern(customer.phone, PHONE_PATTERN);
@@ -390,7 +393,7 @@ export class CustomerFormDialog {
       firstName: value.firstName,
       lastName: value.lastName,
       birthDate: formatDateForApi(value.birthDate),
-      gender: value.gender,
+      gender: value.gender as AthleteGender,
       phone: value.phone,
       street: value.street,
       city: value.city,

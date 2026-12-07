@@ -46,6 +46,10 @@
     "unpaid": "Unpaid",
     "active": "Active"
   },
+  "gender": {
+    "male": "Male",
+    "female": "Female"
+  },
   "customerDetails": {
     "createTitle": "New Customer",
     "editTitle": "Edit Customer",
