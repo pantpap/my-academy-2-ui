@@ -1,4 +1,5 @@
 export const AUTH_LOGIN = 'auth/login';
+export const AUTH_LOGOUT = 'auth/logout';
 export const ATHLETES_API = 'athletes';
 export const SPORTS_API = 'sports';
 export const PAYMENTS_API = 'payments';

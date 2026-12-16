@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { LocalStorage } from '../localStorage/local-storage';
-import { ORGANIZATION } from '../../../common/constants/local-storage-constants';
+import { AUTH_TOKEN, ORGANIZATION } from '../../../common/constants/local-storage-constants';
 import { Organization } from '../../../common/interfaces/organization';
 
 // Ο οργανισμός του συνδεδεμένου χρήστη, σε ένα κεντρικό signal (SPEC-logout.md).
@@ -22,7 +22,10 @@ export class Session {
     this._organization.set(organization);
   }
 
+  // Τέλος της σύνδεσης σε αυτόν τον browser, μαζί με το token (SPEC-token-revocation.md).
+  // Το THEME, η γλώσσα και το sidebar μένουν.
   clear(): void {
+    this.localStorageService.removeItem(AUTH_TOKEN);
     this.localStorageService.removeItem(ORGANIZATION);
     this._organization.set(null);
   }

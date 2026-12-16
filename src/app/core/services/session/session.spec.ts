@@ -37,4 +37,19 @@ describe('Session', () => {
     expect(session.organization()).toBeNull();
     expect(localStorage.getItem(KEY)).toBeNull();
   });
+
+  // SPEC-token-revocation.md
+  it('clear() also removes the token, and keeps the theme and the sidebar state', () => {
+    localStorage.setItem('CS_ACADEMY_TOKEN', JSON.stringify('t'));
+    localStorage.setItem('CS_ACADEMY_THEME', JSON.stringify('dark'));
+    localStorage.setItem('CS_ACADEMY_SIDEBAR_COLLAPSED', 'true');
+
+    TestBed.inject(Session).clear();
+
+    expect(localStorage.getItem('CS_ACADEMY_TOKEN')).toBeNull();
+    expect(localStorage.getItem('CS_ACADEMY_THEME')).toBe(JSON.stringify('dark'));
+    expect(localStorage.getItem('CS_ACADEMY_SIDEBAR_COLLAPSED')).toBe('true');
+    localStorage.removeItem('CS_ACADEMY_THEME');
+    localStorage.removeItem('CS_ACADEMY_SIDEBAR_COLLAPSED');
+  });
 });

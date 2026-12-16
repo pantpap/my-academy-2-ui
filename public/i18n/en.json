@@ -139,7 +139,9 @@
     "rangeEmpty": "0 of {{length}}"
   },
   "errors": {
-    "ORGANIZATION_INACTIVE": "Your organization is inactive. Please contact the platform administrator."
+    "ORGANIZATION_INACTIVE": "Your organization is inactive. Please contact the platform administrator.",
+    "SESSION_ENDED": "Your session is no longer valid. Please log in again.",
+    "LOGOUT_FAILED": "Logout failed. You are still logged in, please try again."
   },
   "sidebar": {
     "sections": {
