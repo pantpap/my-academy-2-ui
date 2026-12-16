@@ -92,6 +92,10 @@ export class Login {
           ) {
             this.notification.error(this.transloco.translate('errors.ORGANIZATION_INACTIVE'));
           }
+          // Όριο προσπαθειών του API, ανά IP.
+          if (error instanceof HttpErrorResponse && error.status === 429) {
+            this.notification.error(this.transloco.translate('errors.TOO_MANY_LOGIN_ATTEMPTS'));
+          }
         },
       });
   }

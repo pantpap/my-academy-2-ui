@@ -141,7 +141,8 @@
   "errors": {
     "ORGANIZATION_INACTIVE": "Your organization is inactive. Please contact the platform administrator.",
     "SESSION_ENDED": "Your session is no longer valid. Please log in again.",
-    "LOGOUT_FAILED": "Logout failed. You are still logged in, please try again."
+    "LOGOUT_FAILED": "Logout failed. You are still logged in, please try again.",
+    "TOO_MANY_LOGIN_ATTEMPTS": "Too many login attempts. Please try again in 15 minutes."
   },
   "sidebar": {
     "sections": {
@@ -181,7 +182,7 @@
     "emailTaken": "This email is already in use",
     "passwordLabel": "Password",
     "passwordRequired": "Password is required",
-    "passwordMinLength": "Password must be at least 4 characters",
+    "passwordMinLength": "Password must be at least 10 characters",
     "vatNumberLabel": "VAT number",
     "addressLabel": "Address",
     "sportsLabel": "Sports",

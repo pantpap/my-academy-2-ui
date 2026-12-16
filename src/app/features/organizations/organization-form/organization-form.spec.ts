@@ -72,7 +72,7 @@ describe('OrganizationForm (create)', () => {
   const valid = {
     name: 'Academy',
     email: 'a@x.gr',
-    password: '1234',
+    password: 'test-password',
     vatNumber: '',
     address: '',
     isActive: true,
@@ -85,7 +85,7 @@ describe('OrganizationForm (create)', () => {
   }
 
   describe('validation', () => {
-    it('is valid with name, email, a 4+ character password and one sport', () => {
+    it('is valid with name, email, a 10+ character password and one sport', () => {
       component['model'].set(valid);
       expect(form()().valid()).toBe(true);
     });
@@ -94,7 +94,7 @@ describe('OrganizationForm (create)', () => {
       ['without a name', { name: '' }, 'name', 'required'],
       ['without an email', { email: '' }, 'email', 'required'],
       ['with an invalid email', { email: 'nope' }, 'email', 'email'],
-      ['with a 3-character password', { password: '123' }, 'password', 'minLength'],
+      ['with a 9-character password', { password: '123456789' }, 'password', 'minLength'],
       ['without sports', { sportIds: [] }, 'sportIds', 'minLength'],
     ] as [string, Record<string, unknown>, string, string][])('is invalid %s', (_label, change, field, kind) => {
       component['model'].set({ ...valid, ...change });
@@ -154,7 +154,7 @@ describe('OrganizationForm (create)', () => {
       expect(organizations.create).toHaveBeenCalledWith({
         name: 'Academy',
         email: 'a@x.gr',
-        password: '1234',
+        password: 'test-password',
         vatNumber: '123',
         sportIds: [2, 1],
       });

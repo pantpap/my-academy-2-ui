@@ -163,7 +163,7 @@ export class OrganizationForm {
       // Ο κωδικός υπάρχει μόνο στην προσθήκη.
       applyWhen(organization, () => !this.isEditMode(), (newOrganization) => {
         required(newOrganization.password);
-        minLength(newOrganization.password, 4);
+        minLength(newOrganization.password, 10);
       });
       minLength(organization.sportIds, 1);
     },

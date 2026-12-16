@@ -23,6 +23,7 @@ const en = {
   },
   errors: {
     ORGANIZATION_INACTIVE: 'Your organization is inactive. Please contact the platform administrator.',
+    TOO_MANY_LOGIN_ATTEMPTS: 'Too many login attempts. Please try again in 15 minutes.',
   },
 };
 
@@ -162,6 +163,20 @@ describe('Login', () => {
       component['signIn'](credentials);
 
       expect(notification.error).toHaveBeenCalledWith(en.errors.ORGANIZATION_INACTIVE);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('tells the user to wait after too many attempts (429)', () => {
+      auth.login.mockReturnValue(
+        throwError(
+          () => new HttpErrorResponse({ status: 429, error: { message: 'TOO_MANY_LOGIN_ATTEMPTS' } }),
+        ),
+      );
+      const component = TestBed.createComponent(Login).componentInstance;
+
+      component['signIn'](credentials);
+
+      expect(notification.error).toHaveBeenCalledWith(en.errors.TOO_MANY_LOGIN_ATTEMPTS);
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
