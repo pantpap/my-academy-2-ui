@@ -33,7 +33,7 @@ const ORGANIZATION_SECTIONS: NavigationSection[] = [
       { label: 'sidebar.dashboard', icon: 'dashboard', route: 'dashboard' },
       { label: 'sidebar.customers', icon: 'group', route: 'customers' },
       { label: 'sidebar.payments', icon: 'payments', route: 'payments' },
-      { label: 'sidebar.events', icon: 'pending_actions', route: 'events' },
+      // { label: 'sidebar.events', icon: 'pending_actions', route: 'events' },
       // {
       //   label: 'Ληξιπρόθεσμα',
       //   icon: 'schedule',
@@ -50,7 +50,7 @@ const ORGANIZATION_SECTIONS: NavigationSection[] = [
   //     { label: 'Ιστορικό', icon: 'history', route: 'history' },
   //   ],
   // },
-  SETTINGS_SECTION,
+  // SETTINGS_SECTION,
 ];
 
 const ADMIN_SECTIONS: NavigationSection[] = [

@@ -77,14 +77,14 @@ describe('Sidebar', () => {
     expect(linkLabels(fixture)).toEqual(['Dashboard', 'Organizations', 'Payments', 'Settings']);
   });
 
-  it('shows an organization the same pages as before, translated', async () => {
+  it('shows an organization Dashboard, Customers and Payments, translated', async () => {
     const fixture = await render({ id: 2, name: 'Academy', role: 'organization' });
 
-    expect(linkLabels(fixture)).toEqual(['Dashboard', 'Customers', 'Payments', 'Events', 'Settings']);
+    expect(linkLabels(fixture)).toEqual(['Dashboard', 'Customers', 'Payments']);
     const sections = Array.from(fixture.nativeElement.querySelectorAll('nav p') as NodeListOf<HTMLElement>).map(
       (el) => el.textContent!.trim(),
     );
-    expect(sections).toEqual(['Main', 'System']);
+    expect(sections).toEqual(['Main']);
   });
 
   it('treats a stored organization without role as an organization', async () => {
@@ -181,40 +181,43 @@ describe('Sidebar', () => {
       return fixture.nativeElement.querySelector('aside');
     }
 
+    function logo(fixture: ComponentFixture<Sidebar>): HTMLImageElement | null {
+      return fixture.nativeElement.querySelector('aside img[src="/athlos-logo.png"]');
+    }
+
     it('is 224px wide when expanded', async () => {
       const fixture = await render({ id: 2, name: 'Academy' });
 
       expect(aside(fixture).classList).toContain('w-56');
-      expect(aside(fixture).classList).not.toContain('w-18');
+      expect(aside(fixture).classList).not.toContain('w-24');
     });
 
-    it('is 72px wide when collapsed', async () => {
+    it('is 96px wide when collapsed', async () => {
       collapsed.set(true);
       const fixture = await render({ id: 2, name: 'Academy' });
 
-      expect(aside(fixture).classList).toContain('w-18');
+      expect(aside(fixture).classList).toContain('w-24');
       expect(aside(fixture).classList).not.toContain('w-56');
     });
 
-    it('shows the logo text, section titles and link labels when expanded', async () => {
+    it('shows the logo, section titles and link labels when expanded', async () => {
       const fixture = await render({ id: 2, name: 'Academy' });
 
-      expect(aside(fixture).textContent).toContain('Athlos');
-      expect(fixture.nativeElement.querySelectorAll('nav p').length).toBe(2);
-      expect(linkLabels(fixture)).toEqual(['Dashboard', 'Customers', 'Payments', 'Events', 'Settings']);
+      expect(logo(fixture)).not.toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('nav p').length).toBe(1);
+      expect(linkLabels(fixture)).toEqual(['Dashboard', 'Customers', 'Payments']);
     });
 
-    it('keeps only the logo icon when collapsed', async () => {
+    it('keeps the logo when collapsed', async () => {
       collapsed.set(true);
       const fixture = await render({ id: 2, name: 'Academy' });
 
-      expect(aside(fixture).textContent).not.toContain('Athlos');
-      expect(aside(fixture).querySelector('mat-icon')?.textContent?.trim()).toBe('store');
+      expect(logo(fixture)).not.toBeNull();
     });
 
     it('hides section titles but keeps the separators when collapsed', async () => {
       collapsed.set(true);
-      const fixture = await render({ id: 2, name: 'Academy' });
+      const fixture = await render({ id: 1, name: 'Admin', role: 'admin' });
 
       expect(fixture.nativeElement.querySelectorAll('nav p').length).toBe(0);
       expect(fixture.nativeElement.querySelectorAll('nav hr').length).toBe(1);
@@ -228,7 +231,7 @@ describe('Sidebar', () => {
       const icons = Array.from(fixture.nativeElement.querySelectorAll('nav a mat-icon') as NodeListOf<HTMLElement>).map(
         (el) => el.textContent!.trim(),
       );
-      expect(icons).toEqual(['dashboard', 'group', 'payments', 'pending_actions', 'settings']);
+      expect(icons).toEqual(['dashboard', 'group', 'payments']);
     });
 
     it('names the links for screen readers only when collapsed', async () => {
@@ -289,7 +292,7 @@ describe('Sidebar', () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(aside(fixture).classList).toContain('w-18');
+      expect(aside(fixture).classList).toContain('w-24');
     });
   });
 });
