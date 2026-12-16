@@ -48,6 +48,14 @@
               ],
               "outputHashing": "all"
             },
+            "docker": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/config/environment.ts",
+                  "with": "src/app/core/config/environment-docker.ts"
+                }
+              ]
+            },
             "development": {
               "fileReplacements": [
                 {

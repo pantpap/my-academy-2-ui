@@ -1,0 +1,30 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  server_tokens off;
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # /api/athletes στον browser = /athletes στο API
+  location /api/ {
+    set $api ${API_URL};
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass $api;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+
+  # Αρχεία με hash στο όνομα: δεν αλλάζουν ποτέ. Όταν λείπει ένα, 404 και όχι το index.html.
+  location ~ "-[A-Z0-9]{8}\.(js|css)$" {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+  }
+
+  # Όλα τα άλλα (index.html, i18n, εικόνες): έλεγχος για νέα έκδοση σε κάθε φόρτωση.
+  # Οι διευθύνσεις του Angular router δίνουν το index.html.
+  location / {
+    add_header Cache-Control "no-cache";
+    try_files $uri /index.html;
+  }
+}

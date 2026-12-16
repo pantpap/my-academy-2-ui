@@ -1,0 +1,13 @@
+# Μόνο ό,τι χρειάζεται το build.
+*
+!src
+!public
+!docker
+!package.json
+!package-lock.json
+!angular.json
+!tsconfig.json
+!tsconfig.app.json
+!.postcssrc.json
+**/.DS_Store
+**/.env*
